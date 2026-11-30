@@ -670,6 +670,50 @@ var _ = Describe("NIC Configuration Operator Controller", func() {
 			Expect(d.Spec.Template.Spec.Containers[0].VolumeMounts).Should(ContainElement(caMount))
 			Expect(d.Spec.Template.Spec.Containers[0].Env).Should(ContainElement(sslCertEnv))
 		})
+
+		It("should reconcile NicDevice CRD with status.node selectableFields", func() {
+			By("Seed pre-existing NicDevice CRD without selectableFields")
+			staleNicDeviceCRD := &apiextensionsv1.CustomResourceDefinition{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "nicdevices.configuration.net.nvidia.com",
+				},
+				Spec: apiextensionsv1.CustomResourceDefinitionSpec{
+					Group: "configuration.net.nvidia.com",
+					Names: apiextensionsv1.CustomResourceDefinitionNames{
+						Plural:   "nicdevices",
+						Singular: "nicdevice",
+						Kind:     "NicDevice",
+						ListKind: "NicDeviceList",
+					},
+					Scope: apiextensionsv1.NamespaceScoped,
+					Versions: []apiextensionsv1.CustomResourceDefinitionVersion{{
+						Name:    "v1alpha1",
+						Served:  true,
+						Storage: true,
+					}},
+				},
+			}
+			Expect(client.Create(context.Background(), staleNicDeviceCRD)).NotTo(HaveOccurred())
+
+			By("Sync")
+			cr := getMinimalNicClusterPolicyWithNicConfigurationOperator(deploymentName, daemonSetName)
+			status, err := nicConfigurationOperatorState.Sync(context.Background(), cr, catalog)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(status).To(BeEquivalentTo(state.SyncStateNotReady))
+
+			By("Verify NicDevice CRD preserves status.node field selector")
+			crd := &apiextensionsv1.CustomResourceDefinition{}
+			err = client.Get(context.Background(),
+				types.NamespacedName{Name: "nicdevices.configuration.net.nvidia.com"}, crd)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(crd.Spec.Versions).To(HaveLen(1))
+			version := crd.Spec.Versions[0]
+			Expect(version.Served).To(BeTrue())
+			Expect(version.SelectableFields).To(ContainElement(
+				apiextensionsv1.SelectableField{JSONPath: ".status.node"}))
+			node := version.Schema.OpenAPIV3Schema.Properties["status"].Properties["node"]
+			Expect(node.Type).To(Equal("string"))
+		})
 	})
 	Context("Verify Sync flows", func() {
 		It("should create DaemonSet, update state to Ready", func() {
