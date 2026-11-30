@@ -164,6 +164,12 @@ data:
     # Raise the open-files soft limit for cases of dense setups. Containers default is usually 1024
     nofile-limit=8192
 
+    # Number of sysfs counter files kept open per counter group between samples. The remaining
+    # files are opened, read and closed on every sample. Raising it lowers CPU usage at short
+    # update intervals at the cost of more open file descriptors, so keep it within nofile-limit.
+    # Positive values only, default is 4.
+    sysfs-max-open-files=4
+
     ################################### PROVIDERS #################################
     enable-explicitly=true
 
