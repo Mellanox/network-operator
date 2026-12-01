@@ -65,7 +65,7 @@ spec:
     cniPlugins:
       image: plugins
       repository: nvcr.io/nvstaging/mellanox
-      version: network-operator-v26.10.0
+      version: 9b5d48c0
     multus:
       image: multus-cni
       repository: nvcr.io/nvstaging/mellanox
