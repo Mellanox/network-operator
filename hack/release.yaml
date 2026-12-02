@@ -40,7 +40,7 @@ SriovConfigDaemonStigFips:
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: sriov-network-operator
   downstreamFork: true
-  version: network-operator-v26.10.0-stig-fips
+  version: fad9553
   nSpectScope: fedramp
 SriovCni:
   image: sriov-cni
