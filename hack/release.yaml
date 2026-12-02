@@ -224,5 +224,5 @@ DraDriverSriov:
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: dra-driver-sriov
   downstreamFork: true
-  version: network-operator-v26.10.0
+  version: 2831b88
   nSpectScope: gov-ready
