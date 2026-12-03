@@ -80,6 +80,11 @@ spec:
           mountPath: /dev/fwctl
         - name: mst-devices
           mountPath: /dev/mst
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
         # telemetry-init.sh only generates configuration into an empty /config, so the overwrite
         # is what keeps the ConfigMap authoritative now that /config persists on the host.
         # Clearing /config instead would discard the node's configuration on every restart.
