@@ -2,7 +2,7 @@ apiVersion: operators.coreos.com/v1alpha1
 kind: ClusterServiceVersion
 metadata:
   annotations:
-    containerImage: nvcr.io/nvstaging/mellanox/network-operator@sha256:0afac10e06037b19f75ea550fe0d03f1878a7fbafb0b7ad528be832d722fa588
+    containerImage: nvcr.io/nvstaging/mellanox/network-operator@sha256:36feabd0ad94fcb43c7c067c01dc0e7b25998debd474b25072360a09f36684a1
     alm-examples: |-
       [
         {
@@ -77,13 +77,13 @@ metadata:
                 },
                 "maxParallelUpgrades": 1
               },
-              "version": "doca3.6.1-26.10-011000-0"
+              "version": "doca3.6.1-26.10-015000-0"
             },
             "rdmaSharedDevicePlugin": {
               "config": "{\n  \"configList\": [\n    {\n      \"resourceName\": \"rdma_shared_device_a\",\n      \"rdmaHcaMax\": 63,\n      \"selectors\": {\n        \"vendors\": [\"15b3\"]\n      }\n    }\n  ]\n}\n",
               "image": "k8s-rdma-shared-dev-plugin",
               "repository": "nvcr.io/nvstaging/mellanox",
-              "version": "sha256:66e849b8a14d11d578c7976f2944d165f88a73647d675221fd8322acb38e159c"
+              "version": "sha256:88536f830b164d99cf9dca443521dce33695fb704880e8751c4baac25f5e70f6"
             }
           }
         },
@@ -124,19 +124,19 @@ metadata:
                 },
                 "maxParallelUpgrades": 1
               },
-              "version": "doca3.6.1-26.10-011000-0"
+              "version": "doca3.6.1-26.10-015000-0"
             },
             "rdmaSharedDevicePlugin": {
               "config": "{\n  \"configList\": [\n    {\n      \"resourceName\": \"rdma_shared_device_a\",\n      \"rdmaHcaMax\": 63,\n      \"selectors\": {\n        \"vendors\": [\"15b3\"]\n      }\n    }\n  ]\n}\n",
               "image": "k8s-rdma-shared-dev-plugin",
               "repository": "nvcr.io/nvstaging/mellanox",
-              "version": "sha256:66e849b8a14d11d578c7976f2944d165f88a73647d675221fd8322acb38e159c"
+              "version": "sha256:88536f830b164d99cf9dca443521dce33695fb704880e8751c4baac25f5e70f6"
             }
           }
         }
       ]
     capabilities: Basic Install
-    createdAt: "2026-11-22T19:59:55Z"
+    createdAt: "2026-12-02T16:12:32Z"
     description: Deploy and manage NVIDIA networking resources in Kubernetes
     features.operators.openshift.io/cnf: "false"
     features.operators.openshift.io/cni: "true"
@@ -157,7 +157,7 @@ metadata:
   labels:
     operatorframework.io/arch.amd64: supported
     operatorframework.io/arch.arm64: supported
-  name: nvidia-network-operator.v26.10.1-rc.1
+  name: nvidia-network-operator.v26.10.1-rc.2
   namespace: placeholder
 spec:
   apiservicedefinitions: {}
@@ -619,8 +619,8 @@ spec:
                 - name: USE_DTK
                   value: "true"
                 - name: OFED_INIT_CONTAINER_IMAGE
-                  value: nvcr.io/nvstaging/mellanox/network-operator-init-container@sha256:b61b44405426d916db617106ae4649cd7fc8f9f2724fbd9ee5c777e24455f582
-                image: nvcr.io/nvstaging/mellanox/network-operator@sha256:0afac10e06037b19f75ea550fe0d03f1878a7fbafb0b7ad528be832d722fa588
+                  value: nvcr.io/nvstaging/mellanox/network-operator-init-container@sha256:15dce29f05c1b57fea5e163da0a49bfd3880053104880f6d395146acdb6cc9f6
+                image: nvcr.io/nvstaging/mellanox/network-operator@sha256:36feabd0ad94fcb43c7c067c01dc0e7b25998debd474b25072360a09f36684a1
                 imagePullPolicy: IfNotPresent
                 lifecycle:
                   preStop:
@@ -732,7 +732,7 @@ spec:
   provider:
     name: NVIDIA
     url: https://github.com/Mellanox/network-operator/
-  version: 26.10.1-rc.1
+  version: 26.10.1-rc.2
   webhookdefinitions:
   - admissionReviewVersions:
     - v1
@@ -796,50 +796,50 @@ spec:
     webhookPath: /validate-mellanox-com-v1alpha1-nicnodepolicy
   relatedImages:
     - name: nvidia-network-operator
-      image: nvcr.io/nvstaging/mellanox/network-operator@sha256:0afac10e06037b19f75ea550fe0d03f1878a7fbafb0b7ad528be832d722fa588
+      image: nvcr.io/nvstaging/mellanox/network-operator@sha256:36feabd0ad94fcb43c7c067c01dc0e7b25998debd474b25072360a09f36684a1
     - name: nvidia-network-operator-init-container
-      image: nvcr.io/nvstaging/mellanox/network-operator-init-container@sha256:b61b44405426d916db617106ae4649cd7fc8f9f2724fbd9ee5c777e24455f582
+      image: nvcr.io/nvstaging/mellanox/network-operator-init-container@sha256:15dce29f05c1b57fea5e163da0a49bfd3880053104880f6d395146acdb6cc9f6
     - name: rdma-shared-device-plugin
-      image: nvcr.io/nvstaging/mellanox/k8s-rdma-shared-dev-plugin@sha256:66e849b8a14d11d578c7976f2944d165f88a73647d675221fd8322acb38e159c
+      image: nvcr.io/nvstaging/mellanox/k8s-rdma-shared-dev-plugin@sha256:88536f830b164d99cf9dca443521dce33695fb704880e8751c4baac25f5e70f6
     - name: sriov-network-device-plugin
-      image: nvcr.io/nvstaging/mellanox/sriov-network-device-plugin@sha256:b222eac308f7f88447ae87fb129457af4079135d7ed02bfe59b21b75d6bdced2
+      image: nvcr.io/nvstaging/mellanox/sriov-network-device-plugin@sha256:1e5fc394213dfdfb49e4fd036195b8fbc452dfce82c591a5ec3c7668ee160da2
     - name: ib-kubernetes
-      image: nvcr.io/nvstaging/mellanox/ib-kubernetes@sha256:398fc748bf0bdab169af31ec9b0335e0135cf9f1d08a8b3ac716a2e5b5f0ad93
+      image: nvcr.io/nvstaging/mellanox/ib-kubernetes@sha256:3466c3873e391e7d0200f723c177ebd191d43f8731e55d5093ea4c4f30b46db6
     - name: ipoib-cni
-      image: nvcr.io/nvstaging/mellanox/ipoib-cni@sha256:7560d9fb582032151260a71090093f10c7ea6e2b4d21054773787975bdd7cf50
+      image: nvcr.io/nvstaging/mellanox/ipoib-cni@sha256:9c34a2bb6cc14d9c7ac60db55e3e5d778f3338d31b7cb6c7b35afcdc1d6cffbb
     - name: nv-ipam
-      image: nvcr.io/nvstaging/mellanox/nvidia-k8s-ipam@sha256:c105a663deeccb8204aad7d1414c07bf2064879f69551a17da2e2217cfbd8ff2
+      image: nvcr.io/nvstaging/mellanox/nvidia-k8s-ipam@sha256:571fc905f3fbcbc66b75231727d920860e3d74d2a4a461210c13d53fafa6c511
     - name: nic-feature-discovery
-      image: nvcr.io/nvstaging/mellanox/nic-feature-discovery@sha256:55bc9392b8eb712b5ee4d2e037ea9189079a6786e36880465c30ee917efd09b5
+      image: nvcr.io/nvstaging/mellanox/nic-feature-discovery@sha256:abfec989c59bba221a4cf2f8e8ddac11ff0101fec88950e315be05656bd21567
     - name: doca-telemetry-service
       image: nvcr.io/nvstaging/doca/doca_telemetry@sha256:a53ace5699cd16c9e8ea62d1938f5b9cd52b4abdec0b9ef0eae34da032ccd10a
     - name: nic-configuration-operator
-      image: nvcr.io/nvstaging/mellanox/nic-configuration-operator@sha256:7b14e175a7d41306d86b1a36686b571ca5bde1d28c6bffee94854befab3fc543
+      image: nvcr.io/nvstaging/mellanox/nic-configuration-operator@sha256:020fead10c2593411386b8d5b273816c9584ce82c48ffd761c09040aca46158c
     - name: nic-configuration-operator-daemon
-      image: nvcr.io/nvstaging/mellanox/nic-configuration-operator-daemon@sha256:53706ad26d0c0f70a39cc104e0e6098a4c338f72e2bfb50f87125d8eeed3388e
+      image: nvcr.io/nvstaging/mellanox/nic-configuration-operator-daemon@sha256:a13b90fa63d6c2639a567027eb870bcaadeba04eef7ed843bca19cbac10b1528
     - name: spectrum-x-operator
-      image: nvcr.io/nvstaging/mellanox/spectrum-x-operator@sha256:73b4a53b91d95ad031f6b9d3bc570f9ab629cca116d1c523ab888aa7b9af674a
+      image: nvcr.io/nvstaging/mellanox/spectrum-x-operator@sha256:e8f00df42ed6cea98d084c0f4d9be25045dff5adc89a20873c018a97dcd3f333
     - name: doca-driver-0
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:3d748df76e15f072a4ef984af9bf4cc4b1fe59f1f2d698179ab6e9783cc87f78
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:a9a7d9ca0b95822e96d619d4483f59837fb6001899070f425566821d2ed29499
     - name: doca-driver-1
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:7dd870bf085d43606908eaf7ccb468306d468bb3735981941ac68addf67eec0a
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:c5c185439aa28b9b95e77862014b36edd3e04a8ce74d0aa94836bb90e7139789
     - name: doca-driver-2
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:e90b75ad442ec105c6f1301077d7486c523f48736a26b1e4398bb00d38250542
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:c997d034272437c09078f8ac1f6a6518be8c7e651ff4cefe58516a6caf81266c
     - name: doca-driver-3
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:51a4678e74607889f0c666f4e5562e5f073e8e30b7e07c04bce759f67389c768
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:92f85ad1ec8d18f0b7a2cb3ad1fd5eca5a80ef9c5562aa7a39f3b089f403ef5a
     - name: doca-driver-4
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:2c76f4cfc48302a38309c90f6a56d43a9600f63de046c581568f7045ac091aea
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:1eeb57beeca8636ec5fbd15994329b295cba2ff49068a8f6a356ddf8ff8bc72d
     - name: doca-driver-5
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:244782e756d66eef8dcdb385936a83ed0aa6cde3e7dbe3d68a77edbe7c82a332
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:4d73dd71e654de0e41d6d626a0f3f4d0d27d85cd7c298b39c2608d5f331019a4
     - name: doca-driver-6
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:3c305ce9fec742c61c489a32053be2395cfa6b51e4418957128c9b13c5903df1
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:4e9c4ef0a42016a2e551021a2d5d834423da171eb696ecb39cb8b632ab9a5d40
     - name: doca-driver-7
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:6c65b3d1a16eb99abaa793fb728fde91524b5bde44e0d7104051e943a7d17e38
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:912ac934c5d77def17e407a62398805963928171d2cff404ca30b55ae32d5151
     - name: doca-driver-8
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:03ef9c84b6c20b44f40e02494aabe21593aae8903acaf6c111b978f911e333da
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:7fb354ea202ad8761269a165e104faa653ad7c8dfad008153a29b6308e1a5b87
     - name: doca-driver-9
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:8c1d321bbef6f9ce67b608e62db88fca3694cb79bfceada34392c8b379c0343b
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:a850fa13260e92c0aad3b830a7c339b7e13900d6d2337f041533479db0d2e893
     - name: doca-driver-10
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:87401deb1e804a3d9d31e2a53444df77f5af24d84bc1823bb01d0ca665619600
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:ceaf0741344e95d6e73f000d34e4e69aa63a3186b392ef8a9cd720c1d41908dd
     - name: doca-driver-11
-      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:c36a3579205e0396f6c6b2d28f33f3e2b12376ecd5d123c209d866325f54f9ab
+      image: nvcr.io/nvstaging/mellanox/doca-driver@sha256:6f74ce98771ff8d4fc7f2ac868396a8fdaaa6e6e6d9731f393e9fc6436d12bb6
