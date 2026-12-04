@@ -555,6 +555,16 @@ spec:
                     required:
                     - image
                     type: object
+                  configurationDaemonMaxUnavailable:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: |-
+                      ConfigurationDaemonMaxUnavailable is the rolling-update maxUnavailable of the
+                      nic-configuration-daemon DaemonSet: a number of nodes or a percentage of them (rounded up).
+                      When not set, the Kubernetes default (1) applies.
+                    pattern: ^([1-9][0-9]*|[1-9][0-9]?%|100%)$
+                    x-kubernetes-int-or-string: true
                   env:
                     description: List of environment variables to set in the NIC Configuration
                       Operator and NIC Configuration Daemon containers.
