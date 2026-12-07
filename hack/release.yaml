@@ -193,13 +193,13 @@ spectrumXOperatorStigFipsRhel:
   image: spectrum-x-operator-stig-fips
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: spectrum-x-operator
-  version: network-operator-v26.10.0-stig-fips-rhel
+  version: 68ee1e1-rhel
   nSpectScope: fedramp
 spectrumXOperatorStigFipsUbuntu:
   image: spectrum-x-operator-stig-fips
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: spectrum-x-operator
-  version: network-operator-v26.10.0-stig-fips-ubuntu
+  version: 68ee1e1-ubuntu
   nSpectScope: fedramp
 xPlaneService:
   image: xplane
