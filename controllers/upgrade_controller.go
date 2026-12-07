@@ -119,7 +119,7 @@ func (r *UpgradeReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	}
 
 	if needsRequeue {
-		return ctrl.Result{Requeue: true, RequeueAfter: plannedRequeueInterval}, nil
+		return ctrl.Result{RequeueAfter: plannedRequeueInterval}, nil
 	}
 	return ctrl.Result{}, nil
 }
