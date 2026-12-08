@@ -47,7 +47,7 @@ SriovCni:
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: sriov-cni
   downstreamFork: true
-  version: network-operator-v27.1.0-beta.1
+  version: 518aa40
   nSpectScope: gov-ready
 SriovIbCni:
   image: ib-sriov-cni
