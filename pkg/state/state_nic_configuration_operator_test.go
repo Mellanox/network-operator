@@ -28,7 +28,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/log"
@@ -715,6 +717,27 @@ var _ = Describe("NIC Configuration Operator Controller", func() {
 			node := version.Schema.OpenAPIV3Schema.Properties["status"].Properties["node"]
 			Expect(node.Type).To(Equal("string"))
 		})
+
+		DescribeTable("should render the DaemonSet maxUnavailable",
+			func(value *intstr.IntOrString, expected *intstr.IntOrString) {
+				cr := getMinimalNicClusterPolicyWithNicConfigurationOperator(deploymentName, daemonSetName)
+				cr.Spec.NicConfigurationOperator.ConfigurationDaemonMaxUnavailable = value
+				_, err := nicConfigurationOperatorState.Sync(context.Background(), cr, catalog)
+				Expect(err).NotTo(HaveOccurred())
+				ds := &appsv1.DaemonSet{}
+				err = client.Get(context.Background(), types.NamespacedName{Namespace: namespace, Name: daemonSetName}, ds)
+				Expect(err).NotTo(HaveOccurred())
+				if expected == nil {
+					Expect(ds.Spec.UpdateStrategy.RollingUpdate).To(BeNil())
+					return
+				}
+				Expect(ds.Spec.UpdateStrategy.Type).To(Equal(appsv1.RollingUpdateDaemonSetStrategyType))
+				Expect(ds.Spec.UpdateStrategy.RollingUpdate.MaxUnavailable).To(Equal(expected))
+			},
+			Entry("not set", nil, nil),
+			Entry("percentage", ptr.To(intstr.FromString("10%")), ptr.To(intstr.FromString("10%"))),
+			Entry("number", ptr.To(intstr.FromInt32(3)), ptr.To(intstr.FromInt32(3))),
+		)
 	})
 	Context("Verify Sync flows", func() {
 		It("should create DaemonSet, update state to Ready", func() {
