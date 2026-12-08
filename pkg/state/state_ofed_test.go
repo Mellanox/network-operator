@@ -19,8 +19,6 @@ package state
 import (
 	"context"
 	"fmt"
-	"slices"
-
 	"strings"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -732,8 +730,8 @@ var _ = Describe("MOFED state test", func() {
 				MountPath: "/etc/pki/ca-trust/extracted/pem/my-cert",
 				SubPath:   "my-cert",
 			}
-			Expect(slices.Contains(mounts, expectedRepo)).To(BeTrue())
-			Expect(slices.Contains(mounts, expectedCert)).To(BeTrue())
+			Expect(mounts).To(ContainElement(expectedRepo))
+			Expect(mounts).To(ContainElement(expectedCert))
 			// Subscription mounts must still be omitted for Rocky.
 			for _, m := range mounts {
 				Expect(m.Name).NotTo(HavePrefix("subscription-config-"))
@@ -1907,7 +1905,7 @@ func verifySubscriptionMountsRhel(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, sub0)).To(BeTrue())
+	Expect(mounts).To(ContainElement(sub0))
 	sub1 := v1.VolumeMount{
 		Name:             "subscription-config-1",
 		ReadOnly:         true,
@@ -1916,7 +1914,7 @@ func verifySubscriptionMountsRhel(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, sub1)).To(BeTrue())
+	Expect(mounts).To(ContainElement(sub1))
 	sub2 := v1.VolumeMount{
 		Name:             "subscription-config-2",
 		ReadOnly:         true,
@@ -1925,7 +1923,7 @@ func verifySubscriptionMountsRhel(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, sub2)).To(BeTrue())
+	Expect(mounts).To(ContainElement(sub2))
 }
 
 func verifySubscriptionVolumesRhel(volumes []v1.Volume) {
@@ -1989,7 +1987,7 @@ func verifySubscriptionMountsSles(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, sub0)).To(BeTrue())
+	Expect(mounts).To(ContainElement(sub0))
 	sub1 := v1.VolumeMount{
 		Name:             "subscription-config-1",
 		ReadOnly:         true,
@@ -1998,7 +1996,7 @@ func verifySubscriptionMountsSles(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, sub1)).To(BeTrue())
+	Expect(mounts).To(ContainElement(sub1))
 }
 
 func verifySubscriptionVolumesSles(volumes []v1.Volume) {
@@ -2047,7 +2045,7 @@ func verifyAdditionalMounts(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, repo)).To(BeTrue())
+	Expect(mounts).To(ContainElement(repo))
 	cert := v1.VolumeMount{
 		Name:             "cert-cm",
 		ReadOnly:         true,
@@ -2056,7 +2054,7 @@ func verifyAdditionalMounts(mounts []v1.VolumeMount) {
 		MountPropagation: nil,
 		SubPathExpr:      "",
 	}
-	Expect(slices.Contains(mounts, cert)).To(BeTrue())
+	Expect(mounts).To(ContainElement(cert))
 }
 
 func verifyAdditionalVolumes(volumes []v1.Volume) {
