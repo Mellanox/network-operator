@@ -20,6 +20,9 @@ spec:
       # Required to expose telemetry to local clients over IPC.
       hostIPC: true
       serviceAccount: doca-telemetry-service
+      {{- if .DCGMEnabled }}
+      runtimeClassName: nvidia
+      {{- end }}
       nodeSelector:
         # We need to run it after DOCA driver is started to be able successfully restart driver by a container.
         feature.node.kubernetes.io/pci-15b3.present: "true"
