@@ -187,7 +187,7 @@ spectrumXOperator:
   sourceRepository: spectrum-x-operator
   crdSourceLocation: config/crd/bases
   crdTargetLocation: manifests/state-spectrum-x-operator
-  version: network-operator-v27.1.0-beta.1
+  version: b056f8b
   nSpectScope: general
 spectrumXOperatorStigFipsRhel:
   image: spectrum-x-operator-stig-fips
