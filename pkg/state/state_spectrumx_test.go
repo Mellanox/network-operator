@@ -84,6 +84,28 @@ var _ = Describe("Spectrum X Operator", func() {
 				Verbs:     []string{"create", "get", "list", "update", "watch"},
 			}))
 		})
+		It("permissions to manage the finalizer of SpectrumXRailPoolConfig", func() {
+			cr := getSpectrumXOperator()
+			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)
+			Expect(err).NotTo(HaveOccurred())
+			var role rbacv1.ClusterRole
+			for _, obj := range objs {
+				if obj.GetKind() == "ClusterRole" {
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &role)).To(Succeed())
+				}
+			}
+			// The host flows controller adds and removes a finalizer on the object.
+			Expect(role.Rules).To(ContainElement(rbacv1.PolicyRule{
+				APIGroups: []string{"spectrumx.nvidia.com"},
+				Resources: []string{"spectrumxrailpoolconfigs"},
+				Verbs:     []string{"get", "list", "patch", "update", "watch"},
+			}))
+			Expect(role.Rules).To(ContainElement(rbacv1.PolicyRule{
+				APIGroups: []string{"spectrumx.nvidia.com"},
+				Resources: []string{"spectrumxrailpoolconfigs/finalizers"},
+				Verbs:     []string{"update"},
+			}))
+		})
 		It("Kubernetes manifests", func() {
 			cr := getSpectrumXOperator()
 			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)
