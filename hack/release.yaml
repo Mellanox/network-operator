@@ -95,7 +95,7 @@ Multus:
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: multus-cni
   downstreamFork: true
-  version: network-operator-v27.1.0-beta.1
+  version: 9c41c6e8
   nSpectScope: gov-ready
 Ipoib:
   image: ipoib-cni
