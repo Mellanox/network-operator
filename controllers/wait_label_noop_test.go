@@ -62,13 +62,14 @@ func labeledNode(name string, labels map[string]string) *corev1.Node {
 	}
 }
 
-func nodeLabel(t *testing.T, c client.Client, name, label string) (string, bool) {
+// mofedWaitLabel returns the node's mofed.wait label and whether it is set.
+func mofedWaitLabel(t *testing.T, c client.Client, name string) (string, bool) {
 	t.Helper()
 	n := &corev1.Node{}
 	if err := c.Get(context.Background(), client.ObjectKey{Name: name}, n); err != nil {
 		t.Fatal(err)
 	}
-	v, ok := n.Labels[label]
+	v, ok := n.Labels[nodeinfo.NodeLabelWaitOFED]
 	return v, ok
 }
 
@@ -90,10 +91,10 @@ func TestWaitLabelsNoConfigSkipsUnchangedNodes(t *testing.T) {
 	if *patches != 2 {
 		t.Fatalf("first pass: got %d node patches, want 2 (needs-false, stale-label)", *patches)
 	}
-	if v, _ := nodeLabel(t, c, "needs-false", wait); v != "false" {
+	if v, _ := mofedWaitLabel(t, c, "needs-false"); v != "false" {
 		t.Fatalf("needs-false: got %s=%q, want false", wait, v)
 	}
-	if _, ok := nodeLabel(t, c, "stale-label", wait); ok {
+	if _, ok := mofedWaitLabel(t, c, "stale-label"); ok {
 		t.Fatalf("stale-label: %s still present, want removed", wait)
 	}
 
@@ -131,7 +132,7 @@ func TestWaitLabelsNoConfigRequeuesWhenTruePatchIsSkipped(t *testing.T) {
 	if *patches != 0 {
 		t.Fatalf("got %d node patches, want 0 (draining already true, skipped excluded)", *patches)
 	}
-	if v, _ := nodeLabel(t, c, "skipped", wait); v != "wrong" {
+	if v, _ := mofedWaitLabel(t, c, "skipped"); v != "wrong" {
 		t.Fatalf("skipped: got %s=%q, want it left alone", wait, v)
 	}
 }
@@ -164,7 +165,7 @@ func TestProcessOFEDPodsSkipsUnchangedNodes(t *testing.T) {
 	if *patches != 1 {
 		t.Fatalf("got %d node patches, want 1 (recovering only)", *patches)
 	}
-	if v, _ := nodeLabel(t, c, "recovering", wait); v != "false" {
+	if v, _ := mofedWaitLabel(t, c, "recovering"); v != "false" {
 		t.Fatalf("recovering: got %s=%q, want false", wait, v)
 	}
 
