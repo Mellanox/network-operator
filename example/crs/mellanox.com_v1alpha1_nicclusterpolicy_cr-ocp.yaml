@@ -19,7 +19,7 @@ spec:
   ofedDriver:
     image: doca-driver
     repository: nvcr.io/nvstaging/mellanox
-    version: doca4.0.0-27.01-016000-0
+    version: doca4.0.0-27.01-019000-0
     upgradePolicy:
       autoUpgrade: true
       drain:
