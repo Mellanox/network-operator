@@ -277,6 +277,9 @@ func (r *NicClusterPolicyReconciler) handleWaitLabelsNoConfig(
 		} else if node.GetLabels()[nodeinfo.NodeLabelMlnxNIC] == "true" {
 			labelValue = "false"
 		}
+		if nodeHasLabelValue(node, waitLabel, labelValue) {
+			continue
+		}
 		if err := setNodeLabel(ctx, r.Client, node.Name, waitLabel, labelValue); err != nil {
 			return false, err
 		}

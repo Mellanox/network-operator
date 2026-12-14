@@ -34,6 +34,16 @@ import (
 	"github.com/Mellanox/network-operator/pkg/policyoverlap"
 )
 
+// nodeHasLabelValue reports whether node already carries label with value.
+// An empty value means the label must be absent.
+func nodeHasLabelValue(node *corev1.Node, label, value string) bool {
+	current, ok := node.GetLabels()[label]
+	if value == "" {
+		return !ok
+	}
+	return ok && current == value
+}
+
 // setNodeLabel sets the value for the given label on a node.
 // If value is "", the label is removed.
 func setNodeLabel(ctx context.Context, c client.Client, node, label, value string) error {
@@ -135,6 +145,9 @@ func processOFEDPodsForWaitLabels(ctx context.Context, c client.Client, pods *co
 		}
 		if labelValue == "true" {
 			shouldRequeue = true
+		}
+		if nodeHasLabelValue(node, nodeinfo.NodeLabelWaitOFED, labelValue) {
+			continue
 		}
 		if err := setNodeLabel(ctx, c, pod.Spec.NodeName, nodeinfo.NodeLabelWaitOFED, labelValue); err != nil {
 			return false, err
