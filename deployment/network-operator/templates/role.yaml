@@ -189,6 +189,22 @@ rules:
   - update
   - watch
 - apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
   - events.k8s.io
   resources:
   - events

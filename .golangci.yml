@@ -98,6 +98,13 @@ linters:
       - path: api
         linters:
           - lll
+      # api/dms is copied from the dms-lib API module. Its type comments generate the
+      # CRD descriptions, which must stay identical to that module's CRD.
+      - path: api/dms/
+        linters:
+          - revive
+          - staticcheck
+        text: "comment on exported type"
 
 formatters:
   enable:
