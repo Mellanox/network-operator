@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: spectrum-x-operator-xplane
+  namespace: {{ .RuntimeSpec.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: spectrum-x-operator-xplane
+subjects:
+- kind: ServiceAccount
+  name: spectrum-x-operator
+  namespace: {{ .RuntimeSpec.Namespace }}
