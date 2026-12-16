@@ -51,8 +51,8 @@ type DMSPlanSpec struct {
 	Profile      string `json:"profile,omitempty"`
 	PlatformType string `json:"platformType,omitempty"`
 	// TargetMap optionally supplies the doSPCX target map to bind, in the form of
-	// a blueprint targetMaps entry. When omitted, exactly one of the blueprint's
-	// authored maps (narrowed by PlatformType) must match the discovered devices.
+	// a blueprint targetMaps entry. Otherwise the planner uses a unique matching
+	// blueprint map, or assigns rails by PCI address when none match.
 	TargetMap *TargetMap `json:"targetMap,omitempty"`
 	// Parameters supplies blueprint-declared planner values as strings; the
 	// blueprint's parameter declarations determine their types.

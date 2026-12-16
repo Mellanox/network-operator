@@ -64,8 +64,8 @@ spec:
               targetMap:
                 description: |-
                   TargetMap optionally supplies the doSPCX target map to bind, in the form of
-                  a blueprint targetMaps entry. When omitted, exactly one of the blueprint's
-                  authored maps (narrowed by PlatformType) must match the discovered devices.
+                  a blueprint targetMaps entry. Otherwise the planner uses a unique matching
+                  blueprint map, or assigns rails by PCI address when none match.
                 properties:
                   defaults:
                     description: Defaults preserves arbitrary renderer values, including

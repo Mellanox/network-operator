@@ -65,6 +65,11 @@ def sync_crds(source_repo: Path, source_location: str, target_repo: Path, target
         raise ValueError(f"No CustomResourceDefinition YAML files found in {source_dir}")
 
     targets = [path for path in target_dir.iterdir() if path.is_file()]
+    # The standalone Spectrum-X release also ships the Network Operator's
+    # DMSPlanParams API. Its generated CRD must never become a state manifest.
+    shared = target_repo / "config/crd/bases/dms.nvidia.com_dmsplanparams.yaml"
+    if target_dir.name == "state-spectrum-x-operator" and shared.is_file():
+        sources = [source for source in sources if source.name != shared.name]
     matches_by_source = {}
     for source in sources:
         matches = [target for target in targets if match_prefix(target.name, source.name)]

@@ -62,6 +62,34 @@ class SyncComponentCRDsTest(unittest.TestCase):
             )
             self.assertEqual(MODULE.sync_crds(*args), 0)
 
+    def test_spectrum_x_leaves_the_network_operator_plan_crd_untouched(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            component = root / "manifests/state-spectrum-x-operator"
+            bases = root / "config/crd/bases"
+            for directory in (source, component, bases):
+                directory.mkdir(parents=True)
+            plan = "dms.nvidia.com_dmsplanparams.yaml"
+            pool = "spectrumx.nvidia.com_spectrumxrailpoolconfigs.yaml"
+            for name in (plan, pool):
+                (source / name).write_text("---\nkind: CustomResourceDefinition\nspec: new\n")
+            target = component / ("001-" + pool)
+            target.write_text("---\nkind: CustomResourceDefinition\nspec: old\n")
+
+            args = (source, ".", root, "manifests/state-spectrum-x-operator")
+            with self.assertRaisesRegex(ValueError, "found 0"):
+                MODULE.sync_crds(*args)
+            owned = bases / plan
+            owned.write_text("---\nkind: CustomResourceDefinition\nspec: owned\n")
+            self.assertEqual(MODULE.sync_crds(*args), 1)
+            self.assertEqual(target.read_text(), (source / pool).read_text())
+            self.assertIn("spec: owned", owned.read_text())
+            self.assertEqual(MODULE.sync_crds(*args), 0)
+            (component / ("002-" + plan)).write_text((source / plan).read_text())
+            with self.assertRaisesRegex(ValueError, "has no source"):
+                MODULE.sync_crds(*args)
+
     def test_missing_location_skips_without_inspecting_repositories(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

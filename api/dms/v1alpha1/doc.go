@@ -18,7 +18,7 @@ limitations under the License.
 // Blueprints remain structured YAML in a same-namespace ConfigMap's blueprint.yaml key.
 //
 // The types are copied from package github.com/Mellanox/dms-lib/api/v1alpha1 of module
-// github.com/Mellanox/dms-lib/api at v0.0.0-20261214085617-b3e704e50735, which cannot
+// github.com/Mellanox/dms-lib/api at v0.0.0-20261215153307-aeed3e3f9736, which cannot
 // be imported yet. Keep the wire format identical to that revision and replace this
 // package with the module import once it is available. Network Operator only
 // reports node selector overlap between DMSPlanParams; plan consumers resolve
