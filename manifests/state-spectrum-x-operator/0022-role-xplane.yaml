@@ -1,0 +1,58 @@
+# Namespaced permissions for the objects the Spectrum-X operator renders and
+# owns when it deploys the xplane service (ServiceAccount, Role, RoleBinding
+# and DaemonSet, all named "xplane").
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: spectrum-x-operator-xplane
+  namespace: {{ .RuntimeSpec.Namespace }}
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - serviceaccounts
+  verbs:
+  - create
+- apiGroups:
+  - ""
+  resources:
+  - serviceaccounts
+  resourceNames:
+  - xplane
+  verbs:
+  - get
+  - list
+  - watch
+  - update
+  - patch
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - roles
+  - rolebindings
+  verbs:
+  - create
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - roles
+  - rolebindings
+  resourceNames:
+  - xplane
+  verbs:
+  - get
+  - list
+  - watch
+  - update
+  - patch
+# The xplane Role grants "use" of the privileged SCC. The Spectrum-X operator
+# can only create a Role containing a permission it holds itself, so it needs
+# the same permission (a no-op on clusters without OpenShift SCCs).
+- apiGroups:
+  - security.openshift.io
+  resources:
+  - securitycontextconstraints
+  resourceNames:
+  - privileged
+  verbs:
+  - use
