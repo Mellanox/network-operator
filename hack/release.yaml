@@ -5,7 +5,6 @@ NetworkOperator:
   nSpectScope: gov-ready
 # Set both crdSourceLocation and crdTargetLocation to sync a component's CRDs
 # into its existing indexed state manifests when creating a release PR.
-# The source can be a single CRD file or a directory of CRDs.
 # If either location is absent, CRD sync is skipped for that component.
 NetworkOperatorInitContainer:
   image: network-operator-init-container
@@ -186,7 +185,7 @@ spectrumXOperator:
   image: spectrum-x-operator
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: spectrum-x-operator
-  crdSourceLocation: config/crd/bases/spectrumx.nvidia.com_spectrumxrailpoolconfigs.yaml
+  crdSourceLocation: config/crd/bases
   crdTargetLocation: manifests/state-spectrum-x-operator
   version: network-operator-v27.1.0-beta.1
   nSpectScope: general

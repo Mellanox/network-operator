@@ -50,20 +50,19 @@ def sync_crds(source_repo: Path, source_location: str, target_repo: Path, target
     if not source_location or not target_location:
         return 0
 
-    source_path = source_repo / source_location
+    source_dir = source_repo / source_location
     target_dir = target_repo / target_location
-    if not source_path.exists():
-        raise ValueError(f"CRD source does not exist: {source_path}")
+    if not source_dir.is_dir():
+        raise ValueError(f"CRD source directory does not exist: {source_dir}")
     if not target_dir.is_dir():
         raise ValueError(f"CRD target directory does not exist: {target_dir}")
 
-    candidates = source_path.iterdir() if source_path.is_dir() else [source_path]
     sources = sorted(
-        path for path in candidates
+        path for path in source_dir.iterdir()
         if path.is_file() and path.suffix in (".yaml", ".yml") and CRD_KIND.search(path.read_text())
     )
     if not sources:
-        raise ValueError(f"No CustomResourceDefinition YAML files found in {source_path}")
+        raise ValueError(f"No CustomResourceDefinition YAML files found in {source_dir}")
 
     targets = [path for path in target_dir.iterdir() if path.is_file()]
     matches_by_source = {}
@@ -77,7 +76,7 @@ def sync_crds(source_repo: Path, source_location: str, target_repo: Path, target
     for target in targets:
         match = INDEXED_NAME.fullmatch(target.name)
         if match and CRD_KIND.search(target.read_text()) and match.group(1) not in source_names:
-            raise ValueError(f"Indexed CRD manifest has no source in {source_path}: {target}")
+            raise ValueError(f"Indexed CRD manifest has no source in {source_dir}: {target}")
 
     updated = 0
     for source in sources:

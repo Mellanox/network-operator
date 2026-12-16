@@ -62,27 +62,6 @@ class SyncComponentCRDsTest(unittest.TestCase):
             )
             self.assertEqual(MODULE.sync_crds(*args), 0)
 
-    def test_single_file_sync_ignores_sibling_crds(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source = root / "source"
-            target = root / "target"
-            source.mkdir()
-            target.mkdir()
-            requested = source / "group.example_widgets.yaml"
-            requested.write_text("---\nkind: CustomResourceDefinition\nspec: new\n")
-            (source / "group.example_other.yaml").write_text("---\nkind: CustomResourceDefinition\n")
-            manifest = target / ("001-" + requested.name)
-            manifest.write_text("---\nkind: CustomResourceDefinition\nspec: old\n")
-
-            args = (root, "source/" + requested.name, root, "target")
-            self.assertEqual(MODULE.sync_crds(*args), 1)
-            self.assertEqual(manifest.read_text(), requested.read_text())
-            self.assertEqual(MODULE.sync_crds(*args), 0)
-            requested.unlink()
-            with self.assertRaisesRegex(ValueError, "CRD source does not exist"):
-                MODULE.sync_crds(*args)
-
     def test_missing_location_skips_without_inspecting_repositories(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
