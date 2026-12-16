@@ -56,18 +56,17 @@ spec:
           imagePullPolicy: IfNotPresent
           securityContext:
             privileged: true
-          {{- with .RuntimeSpec.ContainerResources }}
-          {{- with index . "cni-plugins" }}
+          {{- $res := index .RuntimeSpec.ContainerResources "cni-plugins" }}
+          {{- if $res.Name }}
           resources:
-            {{- if .Requests }}
+            {{- if $res.Requests }}
             requests:
-              {{ .Requests | yaml | nindent 14}}
+              {{ $res.Requests | yaml | nindent 14}}
             {{- end }}
-            {{- if .Limits }}
+            {{- if $res.Limits }}
             limits:
-              {{ .Limits | yaml | nindent 14}}
+              {{ $res.Limits | yaml | nindent 14}}
             {{- end }}
-          {{- end }}
           {{- else }}
           resources:
             requests:

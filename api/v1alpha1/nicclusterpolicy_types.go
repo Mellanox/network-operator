@@ -277,12 +277,53 @@ type MultusSpec struct {
 	DeploymentType MultusDeploymentType `json:"deploymentType,omitempty"`
 }
 
+// DHCPDaemonSpec describes configuration options for the CNI DHCP daemon
+type DHCPDaemonSpec struct {
+	// Broadcast configures the DHCP daemon to request broadcast responses
+	// +optional
+	// +kubebuilder:default:=false
+	Broadcast bool `json:"broadcast,omitempty"`
+	// Timeout is the timeout for a single DHCP request
+	// +optional
+	// +kubebuilder:default:="10s"
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:Format=duration
+	// +kubebuilder:validation:Pattern=`^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$`
+	// +kubebuilder:validation:XValidation:rule="self >= duration('0s') && self <= duration('2562047h')",message="duration must be between 0s and 2562047h"
+	Timeout *metav1.Duration `json:"timeout,omitempty"`
+	// ResendMax is the maximum backoff interval between DHCP request retries
+	// +optional
+	// +kubebuilder:default:="62s"
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:Format=duration
+	// +kubebuilder:validation:Pattern=`^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$`
+	// +kubebuilder:validation:XValidation:rule="self >= duration('0s') && self <= duration('2562047h')",message="duration must be between 0s and 2562047h"
+	ResendMax *metav1.Duration `json:"resendMax,omitempty"`
+	// ResendTimeout is the total timeout for DHCP request retries
+	// +optional
+	// +kubebuilder:default:="208s"
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:Format=duration
+	// +kubebuilder:validation:Pattern=`^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$`
+	// +kubebuilder:validation:XValidation:rule="self >= duration('0s') && self <= duration('2562047h')",message="duration must be between 0s and 2562047h"
+	ResendTimeout *metav1.Duration `json:"resendTimeout,omitempty"`
+}
+
+// CNIPluginsSpec describes configuration options for CNI plugins
+type CNIPluginsSpec struct {
+	// Image information for CNI plugins
+	ImageSpec `json:""`
+	// DHCPDaemon configures the optional CNI DHCP daemon
+	// +optional
+	DHCPDaemon *DHCPDaemonSpec `json:"dhcpDaemon,omitempty"`
+}
+
 // SecondaryNetworkSpec describes configuration options for secondary network
 type SecondaryNetworkSpec struct {
 	// Image and configuration information for multus
 	Multus *MultusSpec `json:"multus,omitempty"`
-	// Image information for CNI plugins
-	CniPlugins *ImageSpec `json:"cniPlugins,omitempty"`
+	// Image and configuration information for CNI plugins
+	CniPlugins *CNIPluginsSpec `json:"cniPlugins,omitempty"`
 	// Image information for IPoIB CNI
 	IPoIB *ImageSpec `json:"ipoib,omitempty"`
 }

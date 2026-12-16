@@ -1,0 +1,112 @@
+# Copyright 2026 NVIDIA
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+{{- if .CrSpec.DHCPDaemon }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cni-dhcp-daemon-ds
+  namespace: {{ .RuntimeSpec.Namespace }}
+  labels:
+    tier: node
+    app: cni-dhcp-daemon
+spec:
+  selector:
+    matchLabels:
+      name: cni-dhcp-daemon
+  template:
+    metadata:
+      labels:
+        name: cni-dhcp-daemon
+        tier: node
+        app: cni-dhcp-daemon
+    spec:
+      priorityClassName: system-node-critical
+      hostNetwork: true
+      hostPID: true
+      {{- if .CrSpec.ImagePullSecrets }}
+      imagePullSecrets:
+      {{- range .CrSpec.ImagePullSecrets }}
+        - name: {{ . }}
+      {{- end }}
+      {{- end }}
+      {{- if .NodeAffinity }}
+      affinity:
+        nodeAffinity:
+          {{- .NodeAffinity | yaml | nindent 10 }}
+      {{- end }}
+      tolerations:
+        {{- if .Tolerations }}
+        {{- .Tolerations | yaml | nindent 8 }}
+        {{- end }}
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: dhcp-daemon
+          image: {{ imagePath .CrSpec.Repository .CrSpec.Image .CrSpec.Version }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /entrypoint
+          args:
+            - --dhcpdaemon
+            {{- if .CrSpec.DHCPDaemon.Broadcast }}
+            - --broadcast
+            {{- end }}
+            {{- if .CrSpec.DHCPDaemon.Timeout }}
+            - --timeout={{ .CrSpec.DHCPDaemon.Timeout.Duration }}
+            {{- end }}
+            {{- if .CrSpec.DHCPDaemon.ResendMax }}
+            - --resendmax={{ .CrSpec.DHCPDaemon.ResendMax.Duration }}
+            {{- end }}
+            {{- if .CrSpec.DHCPDaemon.ResendTimeout }}
+            - --resendtimeout={{ .CrSpec.DHCPDaemon.ResendTimeout.Duration }}
+            {{- end }}
+          securityContext:
+            privileged: true
+          {{- $res := index .RuntimeSpec.ContainerResources "dhcp-daemon" }}
+          {{- if $res.Name }}
+          resources:
+            {{- if $res.Requests }}
+            requests:
+              {{ $res.Requests | yaml | nindent 14}}
+            {{- end }}
+            {{- if $res.Limits }}
+            limits:
+              {{ $res.Limits | yaml | nindent 14}}
+            {{- end }}
+          {{- else }}
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "50Mi"
+            limits:
+              cpu: "100m"
+              memory: "50Mi"
+          {{- end }}
+          volumeMounts:
+            - name: run-cni
+              mountPath: /run/cni
+            - name: host-run-netns
+              mountPath: /run/netns
+              mountPropagation: HostToContainer
+      volumes:
+        - name: run-cni
+          hostPath:
+            path: /run/cni
+            type: DirectoryOrCreate
+        - name: host-run-netns
+          hostPath:
+            path: /run/netns
+            type: DirectoryOrCreate
+{{- end }}
