@@ -23,6 +23,7 @@ import (
 	. "github.com/onsi/gomega"
 	appsv1 "k8s.io/api/apps/v1"
 	v1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -75,6 +76,21 @@ var _ = Describe("NIC Configuration Operator Controller", func() {
 	})
 
 	Context("Verify objects rendering", func() {
+		It("lets the configuration daemon read plans without updating their status", func() {
+			cr := getMinimalNicClusterPolicyWithNicConfigurationOperator(deploymentName, daemonSetName)
+			objs, err := renderer.GetManifestObjects(context.Background(), cr, catalog, testLogger)
+			Expect(err).NotTo(HaveOccurred())
+			var role rbacv1.ClusterRole
+			for _, obj := range objs {
+				if obj.GetKind() == "ClusterRole" && obj.GetName() == "nic-configuration-operator" {
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &role)).To(Succeed())
+				}
+			}
+			Expect(role.Rules).To(ContainElement(rbacv1.PolicyRule{
+				APIGroups: []string{"dms.nvidia.com"}, Resources: []string{"dmsplanparams"}, Verbs: []string{"get"},
+			}))
+		})
+
 		It("should create Daemonset - minimal spec", func() {
 			By("Sync")
 			cr := getMinimalNicClusterPolicyWithNicConfigurationOperator(deploymentName, daemonSetName)

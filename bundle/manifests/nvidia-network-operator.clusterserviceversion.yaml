@@ -583,6 +583,15 @@ spec:
           - list
           - patch
           - watch
+        - apiGroups:
+          - sriovnetwork.openshift.io
+          resources:
+          - sriovnetworks
+          verbs:
+          - create
+          - delete
+          - get
+          - patch
         serviceAccountName: nvidia-network-operator-controller-manager
       deployments:
       - label:

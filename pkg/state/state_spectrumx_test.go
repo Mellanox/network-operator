@@ -68,6 +68,38 @@ var _ = Describe("Spectrum X Operator", func() {
 				}))
 			}
 		})
+		It("permissions to resolve DMS plans and reconcile untrusted hosts", func() {
+			objs, err := ts.renderer.GetManifestObjects(ts.context, getSpectrumXOperator(), catalog, testLogger)
+			Expect(err).NotTo(HaveOccurred())
+			var role rbacv1.ClusterRole
+			for _, obj := range objs {
+				if obj.GetKind() == "ClusterRole" && obj.GetName() == "spectrum-x-operator" {
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &role)).To(Succeed())
+				}
+			}
+			Expect(role.Rules).To(ContainElements(
+				rbacv1.PolicyRule{
+					APIGroups: []string{""}, Resources: []string{"configmaps", "nodes"},
+					Verbs: []string{"get", "list", "watch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"dms.nvidia.com"}, Resources: []string{"dmsplanparams"},
+					Verbs: []string{"get", "list", "watch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"dms.nvidia.com"}, Resources: []string{"dmsplanparams/status"},
+					Verbs: []string{"get", "patch", "update"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"sriovnetwork.openshift.io"}, Resources: []string{"sriovnetworks"},
+					Verbs: []string{"create", "delete", "get", "patch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"apps"}, Resources: []string{"daemonsets"},
+					ResourceNames: []string{"xplane-ds"}, Verbs: []string{"delete"},
+				},
+			))
+		})
 		It("permissions to watch the parent and reconcile the xplane DaemonSet", func() {
 			cr := getSpectrumXOperator()
 			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)

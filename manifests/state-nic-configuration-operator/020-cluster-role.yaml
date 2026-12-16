@@ -18,6 +18,12 @@ metadata:
   name: nic-configuration-operator
 rules:
   - apiGroups:
+      - dms.nvidia.com
+    resources:
+      - dmsplanparams
+    verbs:
+      - get
+  - apiGroups:
       - ""
     resources:
       - configmaps
