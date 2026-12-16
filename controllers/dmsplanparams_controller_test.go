@@ -155,6 +155,43 @@ var _ = Describe("DMSPlanParams controller", func() {
 		exclusive(planA, metav1.ConditionTrue)
 	})
 
+	DescribeTable("clears overlap when deletion starts, even while a finalizer blocks removal",
+		func(deletingNode bool) {
+			node := newNode("dms-overlap-terminating", map[string]string{poolLabel: "a"})
+			planA := newPlan("default", "terminating-a", map[string]string{poolLabel: "a"})
+			planB := newPlan("default", "terminating-b", map[string]string{poolLabel: "a"})
+			var held client.Object = planB
+			if deletingNode {
+				held = node
+			}
+			held.SetFinalizers([]string{"dms.nvidia.com/test-hold"})
+			defer func() {
+				Expect(retry.RetryOnConflict(retry.DefaultRetry, func() error {
+					if err := k8sClient.Get(ctx, client.ObjectKeyFromObject(held), held); err != nil {
+						return client.IgnoreNotFound(err)
+					}
+					held.SetFinalizers(nil)
+					return k8sClient.Update(ctx, held)
+				})).To(Succeed())
+			}()
+			create(node)
+			create(planA)
+			create(planB)
+			exclusive(planA, metav1.ConditionFalse)
+			exclusive(planB, metav1.ConditionFalse)
+
+			Expect(k8sClient.Delete(ctx, held)).To(Succeed())
+			exclusive(planA, metav1.ConditionTrue)
+			if deletingNode {
+				exclusive(planB, metav1.ConditionTrue)
+			}
+			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(held), held)).To(Succeed())
+			Expect(held.GetDeletionTimestamp()).NotTo(BeNil())
+		},
+		Entry("on the only shared node", true),
+		Entry("on the other plan", false),
+	)
+
 	It("treats an empty selector as selecting every node and an unmatched selector as exclusive", func() {
 		create(newNode("dms-overlap-any", map[string]string{poolLabel: "a"}))
 		everyNode := newPlan("default", "every-node", map[string]string{})
@@ -183,6 +220,22 @@ var _ = Describe("DMSPlanParams controller", func() {
 			return k8sClient.Status().Update(ctx, plan)
 		})).To(Succeed())
 		Expect(exclusive(plan, metav1.ConditionFalse).Message).To(ContainSubstring("default/restore-b"))
+	})
+
+	It("rejects a stale result if the plan changed after listing", func() {
+		plan := newPlan("default", "changed-selector", map[string]string{poolLabel: "a"})
+		create(plan)
+		exclusive(plan, metav1.ConditionTrue)
+		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(plan), plan)).To(Succeed())
+		listed := plan.DeepCopy()
+		plan.Spec.NodeSelector[poolLabel] = "b"
+		Expect(k8sClient.Update(ctx, plan)).To(Succeed())
+
+		// Force a write of the old result even though both selectors are exclusive.
+		meta.RemoveStatusCondition(&listed.Status.Conditions, DMSPlanParamsNodeSelectorExclusiveCondition)
+		r := &DMSPlanParamsReconciler{Client: k8sClient}
+		Expect(apierrors.IsConflict(r.setNodeSelectorCondition(ctx, listed, nil))).To(BeTrue())
+		exclusive(plan, metav1.ConditionTrue)
 	})
 
 	It("preserves status written by plan consumers", func() {

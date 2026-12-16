@@ -30,7 +30,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/tools/events"
-	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -100,7 +99,7 @@ func (r *DMSPlanParamsReconciler) Reconcile(ctx context.Context, _ ctrl.Request)
 			continue
 		}
 		key := client.ObjectKeyFromObject(plan)
-		if err := r.setNodeSelectorCondition(ctx, key, overlaps[key]); err != nil {
+		if err := r.setNodeSelectorCondition(ctx, plan, overlaps[key]); err != nil {
 			errs = append(errs, fmt.Errorf("failed to update status of DMSPlanParams %s: %w", key, err))
 		}
 	}
@@ -178,32 +177,26 @@ func limitedList(items []string) string {
 		len(items)-dmsPlanParamsMessageListLimit)
 }
 
-// setNodeSelectorCondition sets only this controller's condition on the latest object. Other
-// controllers write the remaining status, so it uses a full update guarded by the resource
-// version: a merge patch would replace their conditions and drop literal null renderer values.
-func (r *DMSPlanParamsReconciler) setNodeSelectorCondition(ctx context.Context, key types.NamespacedName,
+// Update the same version whose selector we evaluated. A conflict requeues
+// the whole calculation, so an old result cannot be stamped on a new plan.
+// A full status update preserves consumer conditions and literal null values.
+func (r *DMSPlanParamsReconciler) setNodeSelectorCondition(ctx context.Context, plan *dmsv1alpha1.DMSPlanParams,
 	overlap *dmsPlanParamsOverlap) error {
 	condition := nodeSelectorCondition(overlap)
-	return retry.RetryOnConflict(retry.DefaultBackoff, func() error {
-		plan := &dmsv1alpha1.DMSPlanParams{}
-		if err := r.Get(ctx, key, plan); err != nil {
-			return client.IgnoreNotFound(err)
-		}
-		condition.ObservedGeneration = plan.Generation
-		if !meta.SetStatusCondition(&plan.Status.Conditions, condition) {
-			return nil
-		}
-		if err := r.Status().Update(ctx, plan); err != nil {
-			return err
-		}
-		log.FromContext(ctx).Info("Updated DMSPlanParams node selector condition", "DMSPlanParams", key,
-			"status", condition.Status, "message", condition.Message)
-		if condition.Status == metav1.ConditionFalse {
-			r.Recorder.Eventf(plan, nil, corev1.EventTypeWarning, condition.Reason, "ValidateNodeSelector",
-				"%s", eventNote(condition.Message))
-		}
+	condition.ObservedGeneration = plan.Generation
+	if !meta.SetStatusCondition(&plan.Status.Conditions, condition) {
 		return nil
-	})
+	}
+	if err := r.Status().Update(ctx, plan); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	log.FromContext(ctx).Info("Updated DMSPlanParams node selector condition",
+		"DMSPlanParams", client.ObjectKeyFromObject(plan), "status", condition.Status, "message", condition.Message)
+	if condition.Status == metav1.ConditionFalse {
+		r.Recorder.Eventf(plan, nil, corev1.EventTypeWarning, condition.Reason, "ValidateNodeSelector",
+			"%s", eventNote(condition.Message))
+	}
+	return nil
 }
 
 // eventNote fits a condition message into an event note; the condition keeps the full message.
@@ -235,12 +228,17 @@ func (r *DMSPlanParamsReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	syncAll := handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
 		return []reconcile.Request{{NamespacedName: types.NamespacedName{Name: dmsPlanParamsSyncRequestName}}}
 	})
+	// A finalizer can keep a terminating object in the cache long after its
+	// selector stops participating in overlap checks.
+	deletionStarted := predicate.Funcs{UpdateFunc: func(e event.UpdateEvent) bool {
+		return e.ObjectOld.GetDeletionTimestamp().IsZero() && !e.ObjectNew.GetDeletionTimestamp().IsZero()
+	}}
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("dmsplanparams").
 		// Other status updates do not change the selected nodes.
 		Watches(&dmsv1alpha1.DMSPlanParams{}, syncAll, builder.WithPredicates(predicate.Or[client.Object](
-			predicate.GenerationChangedPredicate{},
+			predicate.GenerationChangedPredicate{}, deletionStarted,
 			predicate.Funcs{UpdateFunc: nodeSelectorConditionChanged}))).
-		Watches(&corev1.Node{}, syncAll, builder.WithPredicates(NodeLabelChangePredicate{})).
+		Watches(&corev1.Node{}, syncAll, builder.WithPredicates(predicate.Or(NodeLabelChangePredicate{}, deletionStarted))).
 		Complete(r)
 }
