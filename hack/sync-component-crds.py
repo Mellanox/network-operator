@@ -50,26 +50,22 @@ def sync_crds(source_repo: Path, source_location: str, target_repo: Path, target
     if not source_location or not target_location:
         return 0
 
-    source_dir = source_repo / source_location
+    source_path = source_repo / source_location
     target_dir = target_repo / target_location
-    if not source_dir.is_dir():
-        raise ValueError(f"CRD source directory does not exist: {source_dir}")
+    if not source_path.exists():
+        raise ValueError(f"CRD source does not exist: {source_path}")
     if not target_dir.is_dir():
         raise ValueError(f"CRD target directory does not exist: {target_dir}")
 
+    candidates = source_path.iterdir() if source_path.is_dir() else [source_path]
     sources = sorted(
-        path for path in source_dir.iterdir()
+        path for path in candidates
         if path.is_file() and path.suffix in (".yaml", ".yml") and CRD_KIND.search(path.read_text())
     )
     if not sources:
-        raise ValueError(f"No CustomResourceDefinition YAML files found in {source_dir}")
+        raise ValueError(f"No CustomResourceDefinition YAML files found in {source_path}")
 
     targets = [path for path in target_dir.iterdir() if path.is_file()]
-    # The standalone Spectrum-X release also ships the Network Operator's
-    # DMSPlanParams API. Its generated CRD must never become a state manifest.
-    shared = target_repo / "config/crd/bases/dms.nvidia.com_dmsplanparams.yaml"
-    if target_dir.name == "state-spectrum-x-operator" and shared.is_file():
-        sources = [source for source in sources if source.name != shared.name]
     matches_by_source = {}
     for source in sources:
         matches = [target for target in targets if match_prefix(target.name, source.name)]
@@ -81,7 +77,7 @@ def sync_crds(source_repo: Path, source_location: str, target_repo: Path, target
     for target in targets:
         match = INDEXED_NAME.fullmatch(target.name)
         if match and CRD_KIND.search(target.read_text()) and match.group(1) not in source_names:
-            raise ValueError(f"Indexed CRD manifest has no source in {source_dir}: {target}")
+            raise ValueError(f"Indexed CRD manifest has no source in {source_path}: {target}")
 
     updated = 0
     for source in sources:

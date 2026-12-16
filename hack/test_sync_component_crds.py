@@ -62,32 +62,25 @@ class SyncComponentCRDsTest(unittest.TestCase):
             )
             self.assertEqual(MODULE.sync_crds(*args), 0)
 
-    def test_spectrum_x_leaves_the_network_operator_plan_crd_untouched(self):
+    def test_single_file_sync_ignores_sibling_crds(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "source"
-            component = root / "manifests/state-spectrum-x-operator"
-            bases = root / "config/crd/bases"
-            for directory in (source, component, bases):
-                directory.mkdir(parents=True)
-            plan = "dms.nvidia.com_dmsplanparams.yaml"
-            pool = "spectrumx.nvidia.com_spectrumxrailpoolconfigs.yaml"
-            for name in (plan, pool):
-                (source / name).write_text("---\nkind: CustomResourceDefinition\nspec: new\n")
-            target = component / ("001-" + pool)
-            target.write_text("---\nkind: CustomResourceDefinition\nspec: old\n")
+            target = root / "target"
+            source.mkdir()
+            target.mkdir()
+            requested = source / "group.example_widgets.yaml"
+            requested.write_text("---\nkind: CustomResourceDefinition\nspec: new\n")
+            (source / "group.example_other.yaml").write_text("---\nkind: CustomResourceDefinition\n")
+            manifest = target / ("001-" + requested.name)
+            manifest.write_text("---\nkind: CustomResourceDefinition\nspec: old\n")
 
-            args = (source, ".", root, "manifests/state-spectrum-x-operator")
-            with self.assertRaisesRegex(ValueError, "found 0"):
-                MODULE.sync_crds(*args)
-            owned = bases / plan
-            owned.write_text("---\nkind: CustomResourceDefinition\nspec: owned\n")
+            args = (root, "source/" + requested.name, root, "target")
             self.assertEqual(MODULE.sync_crds(*args), 1)
-            self.assertEqual(target.read_text(), (source / pool).read_text())
-            self.assertIn("spec: owned", owned.read_text())
+            self.assertEqual(manifest.read_text(), requested.read_text())
             self.assertEqual(MODULE.sync_crds(*args), 0)
-            (component / ("002-" + plan)).write_text((source / plan).read_text())
-            with self.assertRaisesRegex(ValueError, "has no source"):
+            requested.unlink()
+            with self.assertRaisesRegex(ValueError, "CRD source does not exist"):
                 MODULE.sync_crds(*args)
 
     def test_missing_location_skips_without_inspecting_repositories(self):
