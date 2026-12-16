@@ -25,6 +25,7 @@ rules:
 - apiGroups:
   - ""
   resources:
+  - configmaps
   - nodes
   verbs:
   - get
@@ -52,6 +53,30 @@ rules:
   - ""
   resources:
   - pods/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - apps
+  resourceNames:
+  - xplane-ds
+  resources:
+  - daemonsets
+  verbs:
+  - delete
+- apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams/status
   verbs:
   - get
   - patch
@@ -114,6 +139,15 @@ rules:
   - get
   - list
   - watch
+- apiGroups:
+  - sriovnetwork.openshift.io
+  resources:
+  - sriovnetworks
+  verbs:
+  - create
+  - delete
+  - get
+  - patch
 - apiGroups:
   - nv-ipam.nvidia.com
   resources:

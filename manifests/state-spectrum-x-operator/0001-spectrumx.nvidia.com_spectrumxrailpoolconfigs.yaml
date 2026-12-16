@@ -61,6 +61,11 @@ spec:
             description: SpectrumXRailPoolConfigSpec defines the desired state of
               SpectrumXRailPoolConfig.
             properties:
+              dmsPlanParamsRef:
+                description: |-
+                  DMSPlanParamsRef selects the same-namespace DMS plan supplying xplane configuration.
+                  An empty string selects the existing OVS-based configuration.
+                type: string
               draEnabled:
                 default: true
                 type: boolean
@@ -89,10 +94,9 @@ spec:
                 additionalProperties:
                   type: string
                 description: |-
-                  OvsConfig is provided for ovs-vswitchd service as other_config option,
-                  in addition to the options set internally by the operator (doca-init,
-                  hw-offload, hw-offload-ct-size, max-idle). Keys matching an internal
-                  option override its value; all other keys are added as-is.
+                  OvsConfig adds or overrides ovs-vswitchd other_config settings.
+                  The base settings come from the selected DMS profile when it provides
+                  ovs_other_config. Otherwise the operator uses its built-in defaults.
                 type: object
               railTopology:
                 description: Rails topology list
@@ -140,6 +144,15 @@ spec:
                     rule: '!has(self.cidrPoolRef) || !has(self.ipam)'
                 minItems: 1
                 type: array
+              untrustedHost:
+                default: false
+                description: |-
+                  UntrustedHost indicates that the host is not trusted to run OVS-DOCA
+                  offloads. When true, the operator configures SriovNetworkNodePolicies in
+                  legacy eswitch mode, creates SriovNetworks instead of OVSNetworks, and
+                  does not configure xplane bridges. RDMA exclusive mode is set on the
+                  SriovNetworkPoolConfig in both cases.
+                type: boolean
               vfStateFollow:
                 default: true
                 description: |-
@@ -149,6 +162,7 @@ spec:
                   Defaults to true when not set.
                 type: boolean
             required:
+            - dmsPlanParamsRef
             - numVfs
             - railTopology
             type: object

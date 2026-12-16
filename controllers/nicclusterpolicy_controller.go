@@ -109,6 +109,7 @@ type NicClusterPolicyReconciler struct {
 // +kubebuilder:rbac:groups=spectrumx.nvidia.com,resources=spectrumxrailpoolconfigs/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=spectrumx.nvidia.com,resources=spectrumxrailpoolconfigs/finalizers,verbs=update
 // +kubebuilder:rbac:groups=sriovnetwork.openshift.io,resources=ovsnetworks;sriovnetworknodepolicies;sriovnetworkpoolconfigs,verbs=create;delete;get;list;patch;update;watch
+// +kubebuilder:rbac:groups=sriovnetwork.openshift.io,resources=sriovnetworks,verbs=create;delete;get;patch
 // +kubebuilder:rbac:groups=sriovnetwork.openshift.io,resources=sriovnetworknodestates,verbs=get;list;watch
 // +kubebuilder:rbac:groups=resource.k8s.io,resources=resourceclaims;resourceclaims/status;resourceslices,verbs=get;list
 
