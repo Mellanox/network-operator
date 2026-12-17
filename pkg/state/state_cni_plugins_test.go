@@ -18,6 +18,7 @@ package state_test
 
 import (
 	"context"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -138,6 +139,130 @@ var _ = Describe("CNI plugins state", func() {
 			expectedDs.Spec.Template.Spec.Volumes[0].VolumeSource.HostPath.Path = "/var/lib/cni/bin"
 			By("Verify CNI directories")
 			Expect(ds.Spec).To(BeEquivalentTo(expectedDs.Spec))
+		})
+
+		It("should create separate dhcpDaemon DaemonSet when enabled with defaults", func() {
+			By("Sync")
+			cr := getMinimalNicClusterPolicyWithCNIPlugins()
+			cr.Spec.SecondaryNetwork.CniPlugins.DHCPDaemon = &mellanoxv1alpha1.DHCPDaemonSpec{}
+			status, err := ts.state.Sync(context.Background(), cr, ts.catalog)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(status).To(BeEquivalentTo(state.SyncStateNotReady))
+			By("Verify CNI plugins DaemonSet is unchanged")
+			cniDs := &appsv1.DaemonSet{}
+			err = ts.client.Get(
+				context.Background(), types.NamespacedName{Namespace: ts.namespace, Name: "cni-plugins-ds"}, cniDs)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(cniDs.Spec).To(BeEquivalentTo(getExpectedMinimalCniPluginDS().Spec))
+			By("Verify DHCP DaemonSet")
+			dhcpDs := &appsv1.DaemonSet{}
+			err = ts.client.Get(
+				context.Background(), types.NamespacedName{Namespace: ts.namespace, Name: "cni-dhcp-daemon-ds"}, dhcpDs)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(dhcpDs.Spec.Template.Spec.HostPID).To(BeTrue())
+			Expect(dhcpDs.Spec.Template.Spec.Containers).To(HaveLen(1))
+			dhcpContainer := dhcpDs.Spec.Template.Spec.Containers[0]
+			Expect(dhcpContainer.Name).To(Equal("dhcp-daemon"))
+			Expect(dhcpContainer.Image).To(Equal("myrepo/myimage:myversion"))
+			Expect(dhcpContainer.Command).To(Equal([]string{"/entrypoint"}))
+			Expect(dhcpContainer.Args).To(Equal([]string{"--dhcpdaemon"}))
+			hostToContainer := v1.MountPropagationHostToContainer
+			Expect(dhcpContainer.VolumeMounts).To(Equal([]v1.VolumeMount{
+				{Name: "run-cni", MountPath: "/run/cni"},
+				{Name: "host-run-netns", MountPath: "/run/netns", MountPropagation: &hostToContainer},
+			}))
+			Expect(dhcpDs.Spec.Template.Spec.Volumes).To(HaveLen(2))
+			dirOrCreate := v1.HostPathDirectoryOrCreate
+			Expect(dhcpDs.Spec.Template.Spec.Volumes).To(Equal([]v1.Volume{
+				{
+					Name: "run-cni",
+					VolumeSource: v1.VolumeSource{
+						HostPath: &v1.HostPathVolumeSource{
+							Path: "/run/cni",
+							Type: &dirOrCreate,
+						},
+					},
+				},
+				{
+					Name: "host-run-netns",
+					VolumeSource: v1.VolumeSource{
+						HostPath: &v1.HostPathVolumeSource{
+							Path: "/run/netns",
+							Type: &dirOrCreate,
+						},
+					},
+				},
+			}))
+		})
+
+		It("should create separate dhcpDaemon DaemonSet with custom settings", func() {
+			By("Sync")
+			cr := getMinimalNicClusterPolicyWithCNIPlugins()
+			cr.Spec.SecondaryNetwork.CniPlugins.DHCPDaemon = &mellanoxv1alpha1.DHCPDaemonSpec{
+				Broadcast:     true,
+				Timeout:       &metav1.Duration{Duration: 15 * time.Second},
+				ResendMax:     &metav1.Duration{Duration: 90 * time.Second},
+				ResendTimeout: &metav1.Duration{Duration: 300 * time.Second},
+			}
+			status, err := ts.state.Sync(context.Background(), cr, ts.catalog)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(status).To(BeEquivalentTo(state.SyncStateNotReady))
+			By("Verify DHCP DaemonSet")
+			dhcpDs := &appsv1.DaemonSet{}
+			err = ts.client.Get(
+				context.Background(), types.NamespacedName{Namespace: ts.namespace, Name: "cni-dhcp-daemon-ds"}, dhcpDs)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(dhcpDs.Spec.Template.Spec.Containers).To(HaveLen(1))
+			dhcpContainer := dhcpDs.Spec.Template.Spec.Containers[0]
+			Expect(dhcpContainer.Name).To(Equal("dhcp-daemon"))
+			Expect(dhcpContainer.Args).To(Equal([]string{
+				"--dhcpdaemon",
+				"--broadcast",
+				"--timeout=15s",
+				"--resendmax=1m30s",
+				"--resendtimeout=5m0s",
+			}))
+		})
+
+		It("should preserve dhcpDaemon default resources when containerResources is set only for cni-plugins", func() {
+			By("Sync")
+			cr := getMinimalNicClusterPolicyWithCNIPlugins()
+			cr.Spec.SecondaryNetwork.CniPlugins.DHCPDaemon = &mellanoxv1alpha1.DHCPDaemonSpec{}
+			customCPU, _ := resource.ParseQuantity("1")
+			customMem, _ := resource.ParseQuantity("1Gi")
+			cr.Spec.SecondaryNetwork.CniPlugins.ContainerResources = []mellanoxv1alpha1.ResourceRequirements{
+				{
+					Name: "cni-plugins",
+					Requests: v1.ResourceList{
+						v1.ResourceCPU:    customCPU,
+						v1.ResourceMemory: customMem,
+					},
+					Limits: v1.ResourceList{
+						v1.ResourceCPU:    customCPU,
+						v1.ResourceMemory: customMem,
+					},
+				},
+			}
+			status, err := ts.state.Sync(context.Background(), cr, ts.catalog)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(status).To(BeEquivalentTo(state.SyncStateNotReady))
+			By("Verify DHCP DaemonSet retains default resources")
+			dhcpDs := &appsv1.DaemonSet{}
+			err = ts.client.Get(
+				context.Background(), types.NamespacedName{Namespace: ts.namespace, Name: "cni-dhcp-daemon-ds"}, dhcpDs)
+			Expect(err).NotTo(HaveOccurred())
+			defaultCPU, _ := resource.ParseQuantity("100m")
+			defaultMem, _ := resource.ParseQuantity("50Mi")
+			Expect(dhcpDs.Spec.Template.Spec.Containers[0].Resources).To(Equal(v1.ResourceRequirements{
+				Requests: v1.ResourceList{
+					v1.ResourceCPU:    defaultCPU,
+					v1.ResourceMemory: defaultMem,
+				},
+				Limits: v1.ResourceList{
+					v1.ResourceCPU:    defaultCPU,
+					v1.ResourceMemory: defaultMem,
+				},
+			}))
 		})
 
 		It("should render Daemonset with Resources when specified in CR", func() {
@@ -309,7 +434,7 @@ func getMinimalNicClusterPolicyWithCNIPlugins() *mellanoxv1alpha1.NicClusterPoli
 	cr.Name = "nic-cluster-policy"
 
 	secondaryNetworkSpec := &mellanoxv1alpha1.SecondaryNetworkSpec{}
-	secondaryNetworkSpec.CniPlugins = &mellanoxv1alpha1.ImageSpec{}
+	secondaryNetworkSpec.CniPlugins = &mellanoxv1alpha1.CNIPluginsSpec{}
 	secondaryNetworkSpec.CniPlugins.Image = "myimage"
 	secondaryNetworkSpec.CniPlugins.Repository = "myrepo"
 	secondaryNetworkSpec.CniPlugins.Version = "myversion"

@@ -64,7 +64,7 @@ type stateCNIPlugins struct {
 
 // CNIPluginsManifestRenderData contains information used to render Kubernetes objects related to CNIPlugins.
 type CNIPluginsManifestRenderData struct {
-	CrSpec       *mellanoxv1alpha1.ImageSpec
+	CrSpec       *mellanoxv1alpha1.CNIPluginsSpec
 	Tolerations  []v1.Toleration
 	NodeAffinity *v1.NodeAffinity
 	RuntimeSpec  *cniRuntimeSpec

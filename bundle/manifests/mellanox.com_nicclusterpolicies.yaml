@@ -1,9 +1,9 @@
+---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.21.0
-  creationTimestamp: null
   name: nicclusterpolicies.mellanox.com
 spec:
   group: mellanox.com
@@ -1687,7 +1687,7 @@ spec:
                   - IPoIB CNI: Allows the user to create IPoIB child link and move it to the pod
                 properties:
                   cniPlugins:
-                    description: Image information for CNI plugins
+                    description: Image and configuration information for CNI plugins
                     properties:
                       containerResources:
                         description: ResourceRequirements describes the compute resource
@@ -1728,6 +1728,45 @@ spec:
                           - name
                           type: object
                         type: array
+                      dhcpDaemon:
+                        description: DHCPDaemon configures the optional CNI DHCP daemon
+                        properties:
+                          broadcast:
+                            default: false
+                            description: Broadcast configures the DHCP daemon to request
+                              broadcast responses
+                            type: boolean
+                          resendMax:
+                            default: 62s
+                            description: ResendMax is the maximum backoff interval
+                              between DHCP request retries
+                            format: duration
+                            pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                            type: string
+                            x-kubernetes-validations:
+                            - message: duration must be between 0s and 2562047h
+                              rule: self >= duration('0s') && self <= duration('2562047h')
+                          resendTimeout:
+                            default: 208s
+                            description: ResendTimeout is the total timeout for DHCP
+                              request retries
+                            format: duration
+                            pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                            type: string
+                            x-kubernetes-validations:
+                            - message: duration must be between 0s and 2562047h
+                              rule: self >= duration('0s') && self <= duration('2562047h')
+                          timeout:
+                            default: 10s
+                            description: Timeout is the timeout for a single DHCP
+                              request
+                            format: duration
+                            pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                            type: string
+                            x-kubernetes-validations:
+                            - message: duration must be between 0s and 2562047h
+                              rule: self >= duration('0s') && self <= duration('2562047h')
+                        type: object
                       image:
                         description: Name of the image
                         pattern: '[a-zA-Z0-9\-]+'
@@ -2255,9 +2294,3 @@ spec:
     storage: true
     subresources:
       status: {}
-status:
-  acceptedNames:
-    kind: ""
-    plural: ""
-  conditions: null
-  storedVersions: null
