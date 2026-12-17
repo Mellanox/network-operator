@@ -75,6 +75,12 @@ spec:
           mountPath: /dev/shm
         - name: telemetry-service-logs
           mountPath: /var/log
+        # Lets DTS syslog output (syslog-and-stream) reach the node's systemd journal. /dev/log is the
+        # syslog socket journald listens on, and the journal directory carries the native journal sockets.
+        - name: host-journal-dev-log
+          mountPath: /dev/log
+        - name: host-journal
+          mountPath: /run/systemd/journal
         # Required by providers that access firmware through the fwctl interface.
         - name: fwctl-devices
           mountPath: /dev/fwctl
@@ -126,6 +132,17 @@ spec:
           hostPath:
             path: /var/log/doca/telemetry
             type: DirectoryOrCreate
+        # On the host /dev/log is a symlink to this socket, so the real path is mounted. Using type
+        # Socket makes a node without a running journald fail visibly, rather than get a directory
+        # created in place of the socket.
+        - name: host-journal-dev-log
+          hostPath:
+            path: /run/systemd/journal/dev-log
+            type: Socket
+        - name: host-journal
+          hostPath:
+            path: /run/systemd/journal
+            type: Directory
         - name: fwctl-devices
           hostPath:
             path: /dev/fwctl
