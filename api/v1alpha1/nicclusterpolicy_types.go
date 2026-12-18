@@ -21,6 +21,7 @@ import (
 
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
 const (
@@ -471,6 +472,13 @@ type NicConfigurationOperatorSpec struct {
 	LogLevel string `json:"logLevel,omitempty"`
 	// Optional: Custom TLS certificates for the NIC Configuration Operator and daemon registry requests
 	CertConfig *ConfigMapNameReference `json:"certConfig,omitempty"`
+	// ConfigurationDaemonMaxUnavailable is the rolling-update maxUnavailable of the
+	// nic-configuration-daemon DaemonSet: a positive number of nodes or a percentage from 1% to 100% (rounded up).
+	// When not set, the Kubernetes default (1) applies.
+	// +optional
+	// +kubebuilder:validation:XIntOrString
+	// +kubebuilder:validation:XValidation:rule="type(self) == int ? self >= 1 : self.matches('^([1-9][0-9]?%|100%)$')",message="must be a positive integer or a percentage from 1% to 100%"
+	ConfigurationDaemonMaxUnavailable *intstr.IntOrString `json:"configurationDaemonMaxUnavailable,omitempty"`
 }
 
 // SpectrumXOperatorSpec describes configuration options for NVIDIA Spectrum-X Operator
