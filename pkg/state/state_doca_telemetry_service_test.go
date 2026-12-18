@@ -123,6 +123,40 @@ var _ = Describe("DOCATelemetryService Controller", func() {
 		Expect(err).ToNot(HaveOccurred())
 		assertHostDeviceDirectoryMounted(got, "mst-devices", "/dev/mst")
 	})
+	It("should mount the host journal sockets so syslog output reaches the node journal", func() {
+		got, err := s.GetManifestObjects(ctx, cr, getTestCatalog(), log.FromContext(ctx))
+		Expect(err).ToNot(HaveOccurred())
+
+		foundDaemonSet := false
+		for _, obj := range got {
+			if obj.GetKind() != "DaemonSet" {
+				continue
+			}
+			foundDaemonSet = true
+			ds := &appsv1.DaemonSet{}
+			Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.UnstructuredContent(), ds)).To(Succeed())
+
+			socketType := corev1.HostPathSocket
+			dirType := corev1.HostPathDirectory
+			Expect(ds.Spec.Template.Spec.Containers[0].VolumeMounts).To(ContainElements(
+				And(HaveField("Name", "host-journal-dev-log"), HaveField("MountPath", "/dev/log")),
+				And(HaveField("Name", "host-journal"), HaveField("MountPath", "/run/systemd/journal")),
+			))
+			Expect(ds.Spec.Template.Spec.Volumes).To(ContainElements(
+				And(
+					HaveField("Name", "host-journal-dev-log"),
+					HaveField("HostPath.Path", "/run/systemd/journal/dev-log"),
+					HaveField("HostPath.Type", &socketType),
+				),
+				And(
+					HaveField("Name", "host-journal"),
+					HaveField("HostPath.Path", "/run/systemd/journal"),
+					HaveField("HostPath.Type", &dirType),
+				),
+			))
+		}
+		Expect(foundDaemonSet).To(BeTrue())
+	})
 	It("should allow DTS to read the node it runs on", func() {
 		got, err := s.GetManifestObjects(ctx, cr, getTestCatalog(), log.FromContext(ctx))
 		Expect(err).ToNot(HaveOccurred())

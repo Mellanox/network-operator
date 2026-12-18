@@ -19,6 +19,7 @@ package controllers
 import (
 	"context"
 	"fmt"
+	"time"
 
 	maintenancev1alpha1 "github.com/Mellanox/maintenance-operator/api/v1alpha1"
 	"github.com/go-logr/logr"
@@ -155,7 +156,8 @@ func (r *DrainReconcile) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 
 	// requeue the request if we needed to add any of the annotations
 	if !nodeExist || !currentNodeStateExist || !desiredNodeStateExist {
-		return ctrl.Result{Requeue: true}, nil
+		// requeue immediately (Result.Requeue is deprecated in favor of RequeueAfter)
+		return ctrl.Result{RequeueAfter: time.Nanosecond}, nil
 	}
 	reqLogger.V(consts.LogLevelInfo).Info("Drain annotations", "nodeAnnotation", nodeDrainAnnotation,
 		"nodeStateAnnotation", nodeStateDrainAnnotationCurrent)

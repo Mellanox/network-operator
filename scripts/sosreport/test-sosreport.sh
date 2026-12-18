@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Behavioral tests source the collector dynamically and invoke mock functions
 # through KUBECTL_BIN, which ShellCheck cannot trace statically.
@@ -64,6 +64,72 @@ else
     echo "FAIL: Bash syntax errors detected"
     exit 1
 fi
+
+# Test interpreter selection and fail-fast behavior before any cluster access.
+echo ""
+echo "[Test 3] Checking Bash selection and minimum version..."
+(
+    TEST_DIR=$(mktemp -d)
+    trap 'rm -rf "$TEST_DIR"' EXIT
+    cat > "$TEST_DIR/bash" <<'EOF'
+#!/bin/sh
+: > "$BASH_MARKER"
+exec "$TEST_BASH" "$@"
+EOF
+    chmod +x "$TEST_DIR/bash"
+    if ! BASH_MARKER="$TEST_DIR/invoked" TEST_BASH="$BASH" PATH="$TEST_DIR:$PATH" \
+        "$SOSREPORT_SCRIPT" --version > "$TEST_DIR/version"; then
+        echo "FAIL: Direct execution did not use Bash from PATH"
+        exit 1
+    fi
+    if [ ! -f "$TEST_DIR/invoked" ] || ! grep -q 'SOS-Report Collector' "$TEST_DIR/version"; then
+        echo "FAIL: Unexpected version output"
+        exit 1
+    fi
+
+    # macOS supplies Bash 3 at /bin/bash; Linux may supply a newer version.
+    if [ "$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}"')" -lt 4 ]; then
+        if /bin/bash "$SOSREPORT_SCRIPT" --output-dir "$TEST_DIR/report" > "$TEST_DIR/stdout" 2> "$TEST_DIR/stderr"; then
+            echo "FAIL: Bash 3 was accepted"
+            exit 1
+        fi
+        if ! grep -q 'requires Bash 4 or later' "$TEST_DIR/stderr" || [ -e "$TEST_DIR/report" ]; then
+            echo "FAIL: Bash 3 did not fail clearly before collection"
+            exit 1
+        fi
+    fi
+    echo "PASS: Bash selection and version check"
+)
+
+# Exercise version parsing with a grep that rejects the GNU-only -P option.
+echo ""
+echo "[Test 3b] Checking portable kubectl version parsing..."
+(
+    source "$SOSREPORT_SCRIPT"
+    TEST_DIR=$(mktemp -d)
+    trap 'rm -rf "$TEST_DIR"' EXIT
+    : > "$TEST_DIR/kubeconfig"
+    fake_version_kubectl() {
+        case "$*" in
+            'version --client --short') echo 'Client Version: v1.29.3' ;;
+            'config current-context') echo 'test-context' ;;
+            *) return 0 ;;
+        esac
+    }
+    grep() {
+        case "$1" in *P*) echo 'grep: invalid option -- P' >&2; return 2 ;; esac
+        command grep "$@"
+    }
+    KUBECTL_BIN=fake_version_kubectl
+    KUBECONFIG_PATH="$TEST_DIR/kubeconfig"
+    VERBOSE=true
+    output=$(check_prerequisites 2>&1)
+    if [[ "$output" != *'kubectl version: v1.29'* ]]; then
+        echo "FAIL: kubectl version parsing failed: $output"
+        exit 1
+    fi
+    echo "PASS: kubectl version parsed without grep -P"
+)
 
 # Test 4: Help flag works
 echo ""

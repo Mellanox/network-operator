@@ -68,6 +68,38 @@ var _ = Describe("Spectrum X Operator", func() {
 				}))
 			}
 		})
+		It("permissions to resolve DMS plans and reconcile untrusted hosts", func() {
+			objs, err := ts.renderer.GetManifestObjects(ts.context, getSpectrumXOperator(), catalog, testLogger)
+			Expect(err).NotTo(HaveOccurred())
+			var role rbacv1.ClusterRole
+			for _, obj := range objs {
+				if obj.GetKind() == "ClusterRole" && obj.GetName() == "spectrum-x-operator" {
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &role)).To(Succeed())
+				}
+			}
+			Expect(role.Rules).To(ContainElements(
+				rbacv1.PolicyRule{
+					APIGroups: []string{""}, Resources: []string{"configmaps", "nodes"},
+					Verbs: []string{"get", "list", "watch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"dms.nvidia.com"}, Resources: []string{"dmsplanparams"},
+					Verbs: []string{"get", "list", "watch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"dms.nvidia.com"}, Resources: []string{"dmsplanparams/status"},
+					Verbs: []string{"get", "patch", "update"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"sriovnetwork.openshift.io"}, Resources: []string{"sriovnetworks"},
+					Verbs: []string{"create", "delete", "get", "patch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"apps"}, Resources: []string{"daemonsets"},
+					ResourceNames: []string{"xplane-ds"}, Verbs: []string{"delete"},
+				},
+			))
+		})
 		It("permissions to watch the parent and reconcile the xplane DaemonSet", func() {
 			cr := getSpectrumXOperator()
 			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)
@@ -84,11 +116,84 @@ var _ = Describe("Spectrum X Operator", func() {
 				Verbs:     []string{"create", "get", "list", "update", "watch"},
 			}))
 		})
+		It("permissions to manage the finalizer of SpectrumXRailPoolConfig", func() {
+			cr := getSpectrumXOperator()
+			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)
+			Expect(err).NotTo(HaveOccurred())
+			var role rbacv1.ClusterRole
+			for _, obj := range objs {
+				if obj.GetKind() == "ClusterRole" {
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &role)).To(Succeed())
+				}
+			}
+			// The host flows controller adds and removes a finalizer on the object.
+			Expect(role.Rules).To(ContainElement(rbacv1.PolicyRule{
+				APIGroups: []string{"spectrumx.nvidia.com"},
+				Resources: []string{"spectrumxrailpoolconfigs"},
+				Verbs:     []string{"get", "list", "patch", "update", "watch"},
+			}))
+			Expect(role.Rules).To(ContainElement(rbacv1.PolicyRule{
+				APIGroups: []string{"spectrumx.nvidia.com"},
+				Resources: []string{"spectrumxrailpoolconfigs/finalizers"},
+				Verbs:     []string{"update"},
+			}))
+		})
+		It("namespaced permissions to manage the xplane objects it owns", func() {
+			cr := getSpectrumXOperator()
+			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)
+			Expect(err).NotTo(HaveOccurred())
+			var role rbacv1.Role
+			var binding rbacv1.RoleBinding
+			for _, obj := range objs {
+				switch {
+				case obj.GetKind() == "Role" && obj.GetName() == "spectrum-x-operator-xplane":
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &role)).To(Succeed())
+				case obj.GetKind() == "RoleBinding" && obj.GetName() == "spectrum-x-operator-xplane":
+					Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.Object, &binding)).To(Succeed())
+				}
+			}
+			Expect(role.Namespace).NotTo(BeEmpty())
+			Expect(role.Rules).To(ContainElements(
+				rbacv1.PolicyRule{
+					APIGroups: []string{""},
+					Resources: []string{"serviceaccounts"},
+					Verbs:     []string{"create"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups:     []string{""},
+					Resources:     []string{"serviceaccounts"},
+					ResourceNames: []string{"xplane"},
+					Verbs:         []string{"get", "list", "watch", "update", "patch"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups: []string{"rbac.authorization.k8s.io"},
+					Resources: []string{"roles", "rolebindings"},
+					Verbs:     []string{"create"},
+				},
+				rbacv1.PolicyRule{
+					APIGroups:     []string{"rbac.authorization.k8s.io"},
+					Resources:     []string{"roles", "rolebindings"},
+					ResourceNames: []string{"xplane"},
+					Verbs:         []string{"get", "list", "watch", "update", "patch"},
+				},
+				// The xplane Role grants "use" of the privileged SCC; creating it requires holding it.
+				rbacv1.PolicyRule{
+					APIGroups:     []string{"security.openshift.io"},
+					Resources:     []string{"securitycontextconstraints"},
+					ResourceNames: []string{"privileged"},
+					Verbs:         []string{"use"},
+				},
+			))
+			Expect(binding.RoleRef.Name).To(Equal(role.Name))
+			Expect(binding.Subjects).To(ConsistOf(rbacv1.Subject{
+				Kind: "ServiceAccount", Name: "spectrum-x-operator", Namespace: role.Namespace,
+			}))
+		})
 		It("Kubernetes manifests", func() {
 			cr := getSpectrumXOperator()
 			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, catalog, testLogger)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(len(objs)).To(Equal(5))
+			Expect(len(objs)).To(Equal(7))
 			assertNodeCriticalPriorityForRenderedDS(objs, "spectrum-x-flowcontroller")
 			GetManifestObjectsTest(ts.context, cr, catalog, &cr.Spec.SpectrumXOperator.ImageSpec, ts.renderer)
 		})
@@ -96,7 +201,7 @@ var _ = Describe("Spectrum X Operator", func() {
 			cr := getSpectrumXOperator()
 			objs, err := ts.renderer.GetManifestObjects(ts.context, cr, ts.openshiftCatalog, testLogger)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(len(objs)).To(Equal(7))
+			Expect(len(objs)).To(Equal(9))
 			GetManifestObjectsTest(ts.context, cr, ts.openshiftCatalog, &cr.Spec.SpectrumXOperator.ImageSpec, ts.renderer)
 		})
 	})

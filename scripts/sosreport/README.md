@@ -308,14 +308,14 @@ By default, the script creates a compressed tarball:
 - `kubectl` binary installed and in PATH
 - Valid kubeconfig with cluster access
 - Permissions to read resources (cluster-admin recommended)
-- Bash 4.0 or later
+- Bash 4.0 or later in `PATH`. On macOS, install a newer Bash and put its directory before `/bin` in `PATH`; the system Bash is too old.
 - Python 3.6+ (for HTML report generation)
 - Standard Unix utilities (tar, gzip, sha256sum)
 
 ### Exit Codes
 
 - `0` - Success, all data collected
-- `1` - Critical error (no kubectl, no cluster access)
+- `1` - Critical error (unsupported Bash, no kubectl, no cluster access)
 - `2` - Partial success (some resources failed to collect)
 
 ### Troubleshooting

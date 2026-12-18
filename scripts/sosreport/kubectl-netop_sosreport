@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 #  2026 NVIDIA CORPORATION & AFFILIATES
 #
@@ -23,11 +23,17 @@
 #   Standalone: ./kubectl-netop_sosreport [OPTIONS]
 #   As plugin:  kubectl netop-sosreport [OPTIONS]
 
+# Associative arrays require Bash 4. Check before initializing state or parsing arguments.
+if (( BASH_VERSINFO[0] < 4 )); then
+    printf '%s\n' 'Error: the SOS-report collector requires Bash 4 or later. Install a newer Bash and put it first in PATH.' >&2
+    exit 1
+fi
+
 set -o pipefail
 
 # Collector version. scripts/releases/prepare-release.sh keeps this aligned
 # with the Network Operator chart appVersion for each release.
-SCRIPT_VERSION="v26.10.0-beta.5"
+SCRIPT_VERSION="v27.1.0-beta.2"
 
 # Default values
 KUBECONFIG_PATH=""
@@ -110,7 +116,7 @@ Options:
 
 Exit Codes:
   0: Success
-  1: Critical error (no kubectl, no cluster access)
+  1: Critical error (unsupported Bash, no kubectl, no cluster access)
   2: Partial success (some resources failed to collect)
 
 Examples:
@@ -224,7 +230,7 @@ check_prerequisites() {
 
     # Check kubectl version
     local kubectl_version
-    kubectl_version=$("$KUBECTL_BIN" version --client --short 2>/dev/null | grep -oP 'v\d+\.\d+' || echo "v0.0")
+    kubectl_version=$("$KUBECTL_BIN" version --client --short 2>/dev/null | grep -oE 'v[0-9]+\.[0-9]+' || echo "v0.0")
     log_info "kubectl version: $kubectl_version"
 
     # Set kubeconfig
@@ -434,7 +440,7 @@ collect_crd_definitions() {
     local crd_dir="$OUTPUT_DIR/crds/definitions"
 
     # [GENERATED-CRDS-START] - Auto-generated, do not edit manually
-    # Generated at: 2026-10-15T10:26:04Z
+    # Generated at: 2026-12-16T18:35:31Z
     # All CRDs we want to collect
     local all_crds=(
         # Main Network Operator CRDs
@@ -1156,7 +1162,7 @@ collect_all_components() {
     log_info "Collecting all component workloads..."
 
     # [GENERATED-COMPONENTS-START] - Auto-generated, do not edit manually
-    # Generated at: 2026-10-15T10:26:04Z
+    # Generated at: 2026-12-16T18:35:31Z
     # Component definitions: name, workload label, type, optional pod label
     declare -A components=(
         # Main Network Operator components

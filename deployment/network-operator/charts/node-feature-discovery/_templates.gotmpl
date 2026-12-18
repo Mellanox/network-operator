@@ -63,7 +63,7 @@ helm install -f <path/to/custom/values.yaml> --namespace nfd --create-namespace 
 To specify each parameter separately you can provide them to helm install command:
 
 ```bash
-helm install --set nameOverride=NFDinstance --set master.replicaCount=2 --namespace nfd --create-namespace nfd {{ template "metadata.oci_repo" . }} --version {{ template "metadata.oci_tag" . }}
+helm install --set nameOverride=nfdinstance --set master.replicaCount=2 --namespace nfd --create-namespace nfd {{ template "metadata.oci_repo" . }} --version {{ template "metadata.oci_tag" . }}
 ```
 
 ## Upgrading the chart
@@ -72,12 +72,15 @@ To upgrade the `node-feature-discovery` deployment to {{ template "metadata.nfd_
 
 ### Rolling-update pace on large clusters
 
-The nfd-worker DaemonSet rolls out updates with `maxUnavailable: "10%"` by
-default, so an upgrade completes in roughly ten waves regardless of cluster
-size. nfd-worker is stateless and node labels persist while a worker pod
-restarts, so tuning the pace only affects how quickly feature updates resume
-on each node. Adjust it via `worker.updateStrategy.rollingUpdate.maxUnavailable`
-(e.g. `1` restores the Kubernetes default of one node at a time; to use
+The nfd-worker and nfd-topology-updater DaemonSets roll out updates with
+`maxUnavailable: "10%"` by default, so an upgrade completes in roughly ten
+waves regardless of cluster size. Both are stateless: node labels persist
+while a worker pod restarts, and nfd-topology-updater recomputes
+NodeResourceTopology objects on restart. Tuning the pace therefore only
+affects how quickly updates resume on each node. Adjust it via
+`worker.updateStrategy.rollingUpdate.maxUnavailable` and
+`topologyUpdater.updateStrategy.rollingUpdate.maxUnavailable` (e.g. `1`
+restores the Kubernetes default of one node at a time; to use
 `type: OnDelete`, also set `rollingUpdate: null` as Helm deep-merges maps).
 
 When driving upgrades through `helm upgrade --wait` or GitOps health checks
@@ -140,6 +143,19 @@ kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/node-feature-
 # Install the new NFD deployment
 helm upgrade $HELM_INSTALL_NAME {{ template "metadata.oci_repo" . }} --version {{ template "metadata.oci_tag" . }} --namespace $NFD_NS
 ```
+
+### Stale version annotations
+
+NFD v0.14 and older set the `[<instance>.]nfd.node.kubernetes.io/master.version`
+and `[<instance>.]nfd.node.kubernetes.io/worker.version` annotations on nodes.
+NFD no longer sets or removes them. After upgrading directly from v0.14 or
+older, remove them with:
+
+```bash
+kubectl annotate nodes --all nfd.node.kubernetes.io/master.version- nfd.node.kubernetes.io/worker.version-
+```
+
+If `master.instance` was set, add the `<instance>.` prefix to both keys.
 
 ## Uninstalling the chart
 

@@ -189,6 +189,22 @@ rules:
   - update
   - watch
 - apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
   - events.k8s.io
   resources:
   - events
@@ -385,6 +401,15 @@ rules:
   - list
   - patch
   - watch
+- apiGroups:
+  - sriovnetwork.openshift.io
+  resources:
+  - sriovnetworks
+  verbs:
+  - create
+  - delete
+  - get
+  - patch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role

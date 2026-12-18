@@ -278,12 +278,53 @@ type MultusSpec struct {
 	DeploymentType MultusDeploymentType `json:"deploymentType,omitempty"`
 }
 
+// DHCPDaemonSpec describes configuration options for the CNI DHCP daemon
+type DHCPDaemonSpec struct {
+	// Broadcast configures the DHCP daemon to request broadcast responses
+	// +optional
+	// +kubebuilder:default:=false
+	Broadcast bool `json:"broadcast,omitempty"`
+	// Timeout is the timeout for a single DHCP request
+	// +optional
+	// +kubebuilder:default:="10s"
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:Format=duration
+	// +kubebuilder:validation:Pattern=`^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$`
+	// +kubebuilder:validation:XValidation:rule="self >= duration('0s') && self <= duration('2562047h')",message="duration must be between 0s and 2562047h"
+	Timeout *metav1.Duration `json:"timeout,omitempty"`
+	// ResendMax is the maximum backoff interval between DHCP request retries
+	// +optional
+	// +kubebuilder:default:="62s"
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:Format=duration
+	// +kubebuilder:validation:Pattern=`^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$`
+	// +kubebuilder:validation:XValidation:rule="self >= duration('0s') && self <= duration('2562047h')",message="duration must be between 0s and 2562047h"
+	ResendMax *metav1.Duration `json:"resendMax,omitempty"`
+	// ResendTimeout is the total timeout for DHCP request retries
+	// +optional
+	// +kubebuilder:default:="208s"
+	// +kubebuilder:validation:Type=string
+	// +kubebuilder:validation:Format=duration
+	// +kubebuilder:validation:Pattern=`^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$`
+	// +kubebuilder:validation:XValidation:rule="self >= duration('0s') && self <= duration('2562047h')",message="duration must be between 0s and 2562047h"
+	ResendTimeout *metav1.Duration `json:"resendTimeout,omitempty"`
+}
+
+// CNIPluginsSpec describes configuration options for CNI plugins
+type CNIPluginsSpec struct {
+	// Image information for CNI plugins
+	ImageSpec `json:""`
+	// DHCPDaemon configures the optional CNI DHCP daemon
+	// +optional
+	DHCPDaemon *DHCPDaemonSpec `json:"dhcpDaemon,omitempty"`
+}
+
 // SecondaryNetworkSpec describes configuration options for secondary network
 type SecondaryNetworkSpec struct {
 	// Image and configuration information for multus
 	Multus *MultusSpec `json:"multus,omitempty"`
-	// Image information for CNI plugins
-	CniPlugins *ImageSpec `json:"cniPlugins,omitempty"`
+	// Image and configuration information for CNI plugins
+	CniPlugins *CNIPluginsSpec `json:"cniPlugins,omitempty"`
 	// Image information for IPoIB CNI
 	IPoIB *ImageSpec `json:"ipoib,omitempty"`
 }
@@ -404,20 +445,39 @@ type NicConfigurationOperatorSpec struct {
 	ConfigurationDaemon *ImageSpec `json:"configurationDaemon"`
 	// List of environment variables to set in the NIC Configuration Operator and NIC Configuration Daemon containers.
 	Env []v1.EnvVar `json:"env,omitempty"`
+	// FirmwareImageCacheSize bounds the daemon's ephemeral OCI firmware cache, including acquisition staging.
+	// Must be a Kubernetes quantity of at least 2Gi and no more than the maximum int64 byte value.
+	// The node and Pod ephemeral-storage limits must accommodate this budget.
+	// +optional
+	// +kubebuilder:default:="4Gi"
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=64
+	// +kubebuilder:validation:Pattern=`^[+]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+|[numkMGTPE]|[KMGTPE]i)?$`
+	FirmwareImageCacheSize string `json:"firmwareImageCacheSize,omitempty"`
+	// FirmwareImagePullSecrets names registry credential Secrets mounted read-only in the daemon.
+	// These Secrets must be in the operator namespace and contain .dockerconfigjson or .dockercfg.
+	// Component imagePullSecrets are not exposed to the daemon unless explicitly listed here.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=32
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=253
+	// +kubebuilder:validation:items:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`
+	FirmwareImagePullSecrets []string `json:"firmwareImagePullSecrets,omitempty"`
 	// NicFirmwareStorage contains configuration for the NIC firmware storage. If not provided, the NIC firmware storage will not be configured.
 	NicFirmwareStorage *NicFirmwareStorageSpec `json:"nicFirmwareStorage,omitempty"`
 	// LogLevel sets the verbosity level of the logs. info|debug
 	// +kubebuilder:validation:Enum={"info", "debug"}
 	// +kubebuilder:default:="info"
 	LogLevel string `json:"logLevel,omitempty"`
-	// Optional: Custom TLS certificates configuration for NIC Configuration Operator container
+	// Optional: Custom TLS certificates for the NIC Configuration Operator and daemon registry requests
 	CertConfig *ConfigMapNameReference `json:"certConfig,omitempty"`
 	// ConfigurationDaemonMaxUnavailable is the rolling-update maxUnavailable of the
-	// nic-configuration-daemon DaemonSet: a number of nodes or a percentage of them (rounded up).
+	// nic-configuration-daemon DaemonSet: a positive number of nodes or a percentage from 1% to 100% (rounded up).
 	// When not set, the Kubernetes default (1) applies.
 	// +optional
 	// +kubebuilder:validation:XIntOrString
-	// +kubebuilder:validation:Pattern=`^([1-9][0-9]*|[1-9][0-9]?%|100%)$`
+	// +kubebuilder:validation:XValidation:rule="type(self) == int ? self >= 1 : self.matches('^([1-9][0-9]?%|100%)$')",message="must be a positive integer or a percentage from 1% to 100%"
 	ConfigurationDaemonMaxUnavailable *intstr.IntOrString `json:"configurationDaemonMaxUnavailable,omitempty"`
 }
 

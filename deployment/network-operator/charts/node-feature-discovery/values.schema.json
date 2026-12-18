@@ -38,7 +38,7 @@
                     "type": "object"
                 },
                 "dnsPolicy": {
-                    "description": "NFD gc pod [dnsPolicy](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-dns-policy).",
+                    "description": "NFD gc pod [dnsPolicy](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy).",
                     "type": "string"
                 },
                 "enable": {
@@ -81,11 +81,11 @@
                     "type": "object"
                 },
                 "livenessProbe": {
-                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-liveness-probes).",
+                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-a-liveness-http-request).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
-                            "description": "Minimum consecutive successes for the probe before considering the pod as ready.",
+                            "description": "The number of consecutive failures for the probe before considering the container as failed and restarting it.",
                             "type": [
                                 "integer",
                                 "null"
@@ -152,7 +152,7 @@
                     "type": "object",
                     "properties": {
                         "enable": {
-                            "description": "Configure PodDisruptionBudget for the nfd-master Deployment.",
+                            "description": "Configure PodDisruptionBudget for the nfd-gc Deployment.",
                             "type": "boolean"
                         }
                     }
@@ -178,7 +178,7 @@
                     }
                 },
                 "readinessProbe": {
-                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-readiness-probes).",
+                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-readiness-probes).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
@@ -235,6 +235,11 @@
                         "integer",
                         "null"
                     ]
+                },
+                "securityContext": {
+                    "description": "[SecurityContext](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container) of the nfd-gc container.",
+                    "$ref": "#/$defs/_definitions.json/definitions/io.k8s.api.core.v1.SecurityContext",
+                    "type": "object"
                 },
                 "serviceAccount": {
                     "type": "object",
@@ -394,11 +399,11 @@
                     "type": "object"
                 },
                 "livenessProbe": {
-                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-liveness-probes).",
+                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-a-liveness-http-request).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
-                            "description": "Minimum consecutive successes for the probe before considering the pod as ready.",
+                            "description": "The number of consecutive failures for the probe before considering the container as failed and restarting it.",
                             "type": [
                                 "integer",
                                 "null"
@@ -500,7 +505,7 @@
                     }
                 },
                 "readinessProbe": {
-                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-readiness-probes).",
+                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-readiness-probes).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
@@ -593,7 +598,7 @@
                     }
                 },
                 "startupProbe": {
-                    "description": "Startup probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-startup-probes).",
+                    "description": "Startup probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-startup-probes).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
@@ -658,6 +663,23 @@
         "prometheus": {
             "type": "object",
             "properties": {
+                "components": {
+                    "description": "Components whose pods the PodMonitor scrapes, matched by the pod `role` label. Valid values are `master`, `worker`, `topology-updater`, and `gc`. To stop scraping, set `prometheus.enable` to `false`.",
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "master",
+                            "worker",
+                            "topology-updater",
+                            "gc"
+                        ]
+                    }
+                },
                 "enable": {
                     "description": "Create PodMonitor object for enabling metrics collection by Prometheus Operator.",
                     "type": "boolean"
@@ -668,6 +690,23 @@
                 },
                 "scrapeInterval": {
                     "description": "Interval at which metrics are scraped.",
+                    "type": "string"
+                },
+                "tlsConfig": {
+                    "description": "TLS settings for scraping over HTTPS, copied verbatim to `podMetricsEndpoints[].tlsConfig` of the PodMonitor. Pods are scraped by IP, so to verify the certificate set `serverName` to a DNS name in it together with `ca`, or set `insecureSkipVerify` to `true`.",
+                    "type": "object"
+                }
+            }
+        },
+        "tls": {
+            "type": "object",
+            "properties": {
+                "enable": {
+                    "description": "Serve the `/metrics` and `/healthz` endpoints of every NFD component over HTTPS. The probes switch to HTTPS and the PodMonitor scrapes with the `https` scheme.",
+                    "type": "boolean"
+                },
+                "secretName": {
+                    "description": "Name of an existing Secret in the release namespace that holds `tls.crt` and `tls.key`, for example one written by a cert-manager Certificate. Required when `tls.enable` is true. Renewed certificates are served without restarting the pods.",
                     "type": "string"
                 }
             }
@@ -693,7 +732,7 @@
                     ]
                 },
                 "createCRDs": {
-                    "description": "Create the NodeResourceTopology CRD. This MUST be set to true when 'enable' is true, unless the CRD is installed separately (e.g., by another Helm release or external tool). If the CRD is missing, the topology-updater pods will fail with \"NodeResourceTopology CRD is not installed\" error.",
+                    "description": "Create the NodeResourceTopology CRD. This MUST be set to true when 'enable' is true, unless the CRD is installed separately (e.g., by another Helm release or external tool). If the CRD is missing, the topology-updater pods keep running but publish nothing; they log \"waiting for NodeResourceTopology CRD to be created\" and retry indefinitely.",
                     "type": "boolean"
                 },
                 "daemonsetAnnotations": {
@@ -702,7 +741,7 @@
                     "type": "object"
                 },
                 "dnsPolicy": {
-                    "description": "NFD topology updater pod [dnsPolicy](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-dns-policy).",
+                    "description": "NFD topology updater pod [dnsPolicy](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy).",
                     "type": "string"
                 },
                 "enable": {
@@ -759,11 +798,11 @@
                     "type": "object"
                 },
                 "livenessProbe": {
-                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-liveness-probes).",
+                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-a-liveness-http-request).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
-                            "description": "Minimum consecutive successes for the probe before considering the pod as ready.",
+                            "description": "The number of consecutive failures for the probe before considering the container as failed and restarting it.",
                             "type": [
                                 "integer",
                                 "null"
@@ -850,7 +889,7 @@
                     }
                 },
                 "readinessProbe": {
-                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-readiness-probes).",
+                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-readiness-probes).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
@@ -940,6 +979,24 @@
                     "description": "Time to sleep between CR updates. Non-positive value implies no CR update.",
                     "type": "string"
                 },
+                "updateStrategy": {
+                    "description": "Update strategy for the nfd-topology-updater DaemonSet. The default updates multiple nodes in parallel on large clusters, so upgrades finish within Helm and Flux HelmRelease timeouts. Set `maxUnavailable: 1` to update one node at a time. To use `type: OnDelete`, also set `rollingUpdate: null` (Helm deep-merges maps). [More info](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set)",
+                    "$ref": "#/$defs/_definitions.json/definitions/io.k8s.api.apps.v1.DaemonSetUpdateStrategy",
+                    "type": "object",
+                    "properties": {
+                        "rollingUpdate": {
+                            "type": "object",
+                            "properties": {
+                                "maxUnavailable": {
+                                    "type": [
+                                        "string",
+                                        "integer"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
                 "watchNamespace": {
                     "description": "Namespace to watch pods, `*` for all namespaces.",
                     "type": "string"
@@ -972,7 +1029,7 @@
                     "type": "object"
                 },
                 "dnsPolicy": {
-                    "description": "NFD worker pod [dnsPolicy](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-dns-policy).",
+                    "description": "NFD worker pod [dnsPolicy](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy).",
                     "type": "string"
                 },
                 "enable": {
@@ -1011,11 +1068,11 @@
                     "type": "object"
                 },
                 "livenessProbe": {
-                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-liveness-probes).",
+                    "description": "Liveness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-a-liveness-http-request).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
-                            "description": "Minimum consecutive successes for the probe before considering the pod as ready.",
+                            "description": "The number of consecutive failures for the probe before considering the container as failed and restarting it.",
                             "type": [
                                 "integer",
                                 "null"
@@ -1048,7 +1105,7 @@
                     }
                 },
                 "mountUsrSrc": {
-                    "description": "Mount host path /user/src inside the container. Does not work on systems without /usr/src AND a read-only /usr.",
+                    "description": "Mount host path /usr/src inside the container. Does not work on systems without /usr/src AND a read-only /usr.",
                     "type": "boolean"
                 },
                 "networkPolicy": {
@@ -1106,7 +1163,7 @@
                     "minimum": 1
                 },
                 "priorityClassName": {
-                    "description": "The name of the PriorityClass to be used for the nfd-worker pods.",
+                    "description": "The name of the PriorityClass to be used for the nfd-worker pods. Takes precedence over the top-level `priorityClassName`.",
                     "type": [
                         "string",
                         "null"
@@ -1122,7 +1179,7 @@
                     }
                 },
                 "readinessProbe": {
-                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-readiness-probes).",
+                    "description": "Readiness probe configuration. [More information](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-readiness-probes).",
                     "type": "object",
                     "properties": {
                         "failureThreshold": {
@@ -1209,7 +1266,7 @@
                     "type": "array"
                 },
                 "updateStrategy": {
-                    "description": "Update strategy for the nfd-worker DaemonSet. Defaults to a rolling update with `maxUnavailable: \"10%\"` so upgrades complete in a bounded number of waves on clusters of any size (the Kubernetes default of `maxUnavailable: 1` rolls one node at a time and makes Helm wait and Flux HelmRelease timeouts likely on large clusters). nfd-worker is stateless and node labels persist while a worker pod restarts, so a faster roll is safe. Set `maxUnavailable: 1` to restore the Kubernetes default. To use `type: OnDelete`, also set `rollingUpdate: null` (Helm deep-merges maps). [More info](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set)",
+                    "description": "Update strategy for the nfd-worker DaemonSet. The default updates multiple nodes in parallel on large clusters, so upgrades finish within Helm and Flux HelmRelease timeouts. Set `maxUnavailable: 1` to update one node at a time. To use `type: OnDelete`, also set `rollingUpdate: null` (Helm deep-merges maps). [More info](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set)",
                     "$ref": "#/$defs/_definitions.json/definitions/io.k8s.api.apps.v1.DaemonSetUpdateStrategy",
                     "type": "object",
                     "properties": {

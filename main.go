@@ -50,6 +50,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 
+	dmsv1alpha1 "github.com/Mellanox/network-operator/api/dms/v1alpha1"
 	mellanoxcomv1alpha1 "github.com/Mellanox/network-operator/api/v1alpha1"
 	"github.com/Mellanox/network-operator/api/v1alpha1/validator"
 	"github.com/Mellanox/network-operator/controllers"
@@ -73,6 +74,7 @@ func init() {
 	utilruntime.Must(apiextensionsv1.AddToScheme(scheme))
 
 	utilruntime.Must(mellanoxcomv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(dmsv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(netattdefv1.AddToScheme(scheme))
 	utilruntime.Must(osconfigv1.AddToScheme(scheme))
 	utilruntime.Must(imagev1.AddToScheme(scheme))
@@ -163,6 +165,13 @@ func setupCRDControllers(ctx context.Context, c client.Client, mgr ctrl.Manager,
 		MigrationCh: migrationChan,
 	}).SetupWithManager(mgr, ctrLog.WithName("IPoIBNetwork")); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "IPoIBNetwork")
+		return err
+	}
+	if err := (&controllers.DMSPlanParamsReconciler{
+		Client:   mgr.GetClient(),
+		Recorder: mgr.GetEventRecorder("dmsplanparams-controller"),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "DMSPlanParams")
 		return err
 	}
 	return nil

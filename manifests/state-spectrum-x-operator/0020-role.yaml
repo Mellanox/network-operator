@@ -25,6 +25,7 @@ rules:
 - apiGroups:
   - ""
   resources:
+  - configmaps
   - nodes
   verbs:
   - get
@@ -57,6 +58,30 @@ rules:
   - patch
   - update
 - apiGroups:
+  - apps
+  resourceNames:
+  - xplane-ds
+  resources:
+  - daemonsets
+  verbs:
+  - delete
+- apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - dms.nvidia.com
+  resources:
+  - dmsplanparams/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
   - coordination.k8s.io
   resources:
   - leases
@@ -75,7 +100,15 @@ rules:
   verbs:
   - get
   - list
+  - patch
+  - update
   - watch
+- apiGroups:
+  - spectrumx.nvidia.com
+  resources:
+  - spectrumxrailpoolconfigs/finalizers
+  verbs:
+  - update
 - apiGroups:
   - spectrumx.nvidia.com
   resources:
@@ -106,6 +139,15 @@ rules:
   - get
   - list
   - watch
+- apiGroups:
+  - sriovnetwork.openshift.io
+  resources:
+  - sriovnetworks
+  verbs:
+  - create
+  - delete
+  - get
+  - patch
 - apiGroups:
   - nv-ipam.nvidia.com
   resources:

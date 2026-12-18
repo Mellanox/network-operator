@@ -7,6 +7,7 @@ resources:
 - bases/mellanox.com_nicnodepolicies.yaml
 - bases/mellanox.com_hostdevicenetworks.yaml
 - bases/mellanox.com_ipoibnetworks.yaml
+- bases/dms.nvidia.com_dmsplanparams.yaml
 #+kubebuilder:scaffold:crdkustomizeresource
 
 patchesStrategicMerge:

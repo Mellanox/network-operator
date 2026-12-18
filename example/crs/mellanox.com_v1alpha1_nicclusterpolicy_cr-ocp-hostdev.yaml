@@ -19,7 +19,7 @@ spec:
   ofedDriver:
     image: doca-driver
     repository: nvcr.io/nvstaging/mellanox
-    version: doca4.0.0-27.01-010000-0
+    version: doca4.0.0-27.01-025000-0
     upgradePolicy:
       autoUpgrade: true
       drain:
@@ -31,7 +31,7 @@ spec:
   sriovDevicePlugin:
     image: sriov-network-device-plugin
     repository: nvcr.io/nvstaging/mellanox
-    version: network-operator-v26.10.0
+    version: network-operator-v27.1.0-beta.2
     config: |
       {
         "resourceList": [

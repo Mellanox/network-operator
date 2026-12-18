@@ -1,9 +1,9 @@
+---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.21.0
-  creationTimestamp: null
   name: nicclusterpolicies.mellanox.com
 spec:
   group: mellanox.com
@@ -484,8 +484,8 @@ spec:
                   See: https://github.com/Mellanox/nic-configuration-operator
                 properties:
                   certConfig:
-                    description: 'Optional: Custom TLS certificates configuration
-                      for NIC Configuration Operator container'
+                    description: 'Optional: Custom TLS certificates for the NIC Configuration
+                      Operator and daemon registry requests'
                     properties:
                       name:
                         description: Name of the ConfigMap
@@ -561,10 +561,13 @@ spec:
                     - type: string
                     description: |-
                       ConfigurationDaemonMaxUnavailable is the rolling-update maxUnavailable of the
-                      nic-configuration-daemon DaemonSet: a number of nodes or a percentage of them (rounded up).
+                      nic-configuration-daemon DaemonSet: a positive number of nodes or a percentage from 1% to 100% (rounded up).
                       When not set, the Kubernetes default (1) applies.
-                    pattern: ^([1-9][0-9]*|[1-9][0-9]?%|100%)$
                     x-kubernetes-int-or-string: true
+                    x-kubernetes-validations:
+                    - message: must be a positive integer or a percentage from 1%
+                        to 100%
+                      rule: 'type(self) == int ? self >= 1 : self.matches(''^([1-9][0-9]?%|100%)$'')'
                   env:
                     description: List of environment variables to set in the NIC Configuration
                       Operator and NIC Configuration Daemon containers.
@@ -597,7 +600,9 @@ spec:
                               description: Selects a key of a ConfigMap.
                               properties:
                                 key:
-                                  description: The key to select.
+                                  description: |-
+                                    The key to select from the ConfigMap's Data field.
+                                    Keys in the BinaryData field are not currently propagated to container env vars.
                                   type: string
                                 name:
                                   default: ""
@@ -724,6 +729,29 @@ spec:
                       - name
                       type: object
                     type: array
+                  firmwareImageCacheSize:
+                    default: 4Gi
+                    description: |-
+                      FirmwareImageCacheSize bounds the daemon's ephemeral OCI firmware cache, including acquisition staging.
+                      Must be a Kubernetes quantity of at least 2Gi and no more than the maximum int64 byte value.
+                      The node and Pod ephemeral-storage limits must accommodate this budget.
+                    maxLength: 64
+                    minLength: 1
+                    pattern: ^[+]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+|[numkMGTPE]|[KMGTPE]i)?$
+                    type: string
+                  firmwareImagePullSecrets:
+                    description: |-
+                      FirmwareImagePullSecrets names registry credential Secrets mounted read-only in the daemon.
+                      These Secrets must be in the operator namespace and contain .dockerconfigjson or .dockercfg.
+                      Component imagePullSecrets are not exposed to the daemon unless explicitly listed here.
+                    items:
+                      maxLength: 253
+                      minLength: 1
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?([.][a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                      type: string
+                    maxItems: 32
+                    type: array
+                    x-kubernetes-list-type: set
                   logLevel:
                     default: info
                     description: LogLevel sets the verbosity level of the logs. info|debug
@@ -1276,7 +1304,9 @@ spec:
                               description: Selects a key of a ConfigMap.
                               properties:
                                 key:
-                                  description: The key to select.
+                                  description: |-
+                                    The key to select from the ConfigMap's Data field.
+                                    Keys in the BinaryData field are not currently propagated to container env vars.
                                   type: string
                                 name:
                                   default: ""
@@ -1670,7 +1700,7 @@ spec:
                   - IPoIB CNI: Allows the user to create IPoIB child link and move it to the pod
                 properties:
                   cniPlugins:
-                    description: Image information for CNI plugins
+                    description: Image and configuration information for CNI plugins
                     properties:
                       containerResources:
                         description: ResourceRequirements describes the compute resource
@@ -1711,6 +1741,45 @@ spec:
                           - name
                           type: object
                         type: array
+                      dhcpDaemon:
+                        description: DHCPDaemon configures the optional CNI DHCP daemon
+                        properties:
+                          broadcast:
+                            default: false
+                            description: Broadcast configures the DHCP daemon to request
+                              broadcast responses
+                            type: boolean
+                          resendMax:
+                            default: 62s
+                            description: ResendMax is the maximum backoff interval
+                              between DHCP request retries
+                            format: duration
+                            pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                            type: string
+                            x-kubernetes-validations:
+                            - message: duration must be between 0s and 2562047h
+                              rule: self >= duration('0s') && self <= duration('2562047h')
+                          resendTimeout:
+                            default: 208s
+                            description: ResendTimeout is the total timeout for DHCP
+                              request retries
+                            format: duration
+                            pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                            type: string
+                            x-kubernetes-validations:
+                            - message: duration must be between 0s and 2562047h
+                              rule: self >= duration('0s') && self <= duration('2562047h')
+                          timeout:
+                            default: 10s
+                            description: Timeout is the timeout for a single DHCP
+                              request
+                            format: duration
+                            pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                            type: string
+                            x-kubernetes-validations:
+                            - message: duration must be between 0s and 2562047h
+                              rule: self >= duration('0s') && self <= duration('2562047h')
+                        type: object
                       image:
                         description: Name of the image
                         pattern: '[a-zA-Z0-9\-]+'
@@ -2238,9 +2307,3 @@ spec:
     storage: true
     subresources:
       status: {}
-status:
-  acceptedNames:
-    kind: ""
-    plural: ""
-  conditions: null
-  storedVersions: null

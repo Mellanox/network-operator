@@ -899,11 +899,13 @@ var _ = Describe("Validate", func() {
 				ObjectMeta: metav1.ObjectMeta{Name: "test"},
 				Spec: v1alpha1.NicClusterPolicySpec{
 					SecondaryNetwork: &v1alpha1.SecondaryNetworkSpec{
-						CniPlugins: &v1alpha1.ImageSpec{
-							Image:            "mofed",
-							Repository:       "ghcr.io/mellanox!@!#$!",
-							Version:          "23.10-0.2.2.0",
-							ImagePullSecrets: []string{},
+						CniPlugins: &v1alpha1.CNIPluginsSpec{
+							ImageSpec: v1alpha1.ImageSpec{
+								Image:            "mofed",
+								Repository:       "ghcr.io/mellanox!@!#$!",
+								Version:          "23.10-0.2.2.0",
+								ImagePullSecrets: []string{},
+							},
 						},
 					},
 				},
