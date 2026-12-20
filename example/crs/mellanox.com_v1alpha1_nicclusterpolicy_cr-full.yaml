@@ -64,7 +64,7 @@ spec:
   sriovDevicePlugin:
     image: sriov-network-device-plugin
     repository: nvcr.io/nvstaging/mellanox
-    version: network-operator-v27.1.0-beta.2
+    version: e579431d
     config: |
       {
         "resourceList": [

@@ -75,7 +75,7 @@ SriovDevicePlugin:
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: sriov-network-device-plugin
   downstreamFork: true
-  version: network-operator-v27.1.0-beta.2
+  version: e579431d
   nSpectScope: gov-ready
 IbKubernetes:
   image: ib-kubernetes
