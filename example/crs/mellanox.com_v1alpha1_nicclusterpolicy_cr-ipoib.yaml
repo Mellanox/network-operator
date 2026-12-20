@@ -65,7 +65,7 @@ spec:
     cniPlugins:
       image: plugins
       repository: nvcr.io/nvstaging/mellanox
-      version: network-operator-v27.1.0-beta.2
+      version: 710607b0
     ipoib:
       image: ipoib-cni
       repository: nvcr.io/nvstaging/mellanox
