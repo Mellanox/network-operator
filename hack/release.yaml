@@ -109,7 +109,7 @@ nvIpam:
   sourceRepository: nvidia-k8s-ipam
   crdSourceLocation: deploy/crds
   crdTargetLocation: manifests/state-nv-ipam-cni
-  version: network-operator-v27.1.0-beta.2
+  version: 2c9c3a1
   nSpectScope: gov-ready
 nicFeatureDiscovery:
   image: nic-feature-discovery
