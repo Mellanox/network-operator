@@ -81,7 +81,7 @@ IbKubernetes:
   image: ib-kubernetes
   repository: nvcr.io/nvstaging/mellanox
   sourceRepository: ib-kubernetes
-  version: network-operator-v27.1.0-beta.2
+  version: c6de5a5
   nSpectScope: gov-ready
 CniPlugins:
   image: plugins
