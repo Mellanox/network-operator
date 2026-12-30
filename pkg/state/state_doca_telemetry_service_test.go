@@ -157,6 +157,36 @@ var _ = Describe("DOCATelemetryService Controller", func() {
 		}
 		Expect(foundDaemonSet).To(BeTrue())
 	})
+	It("should reach the host lldpd socket without requiring lldpd to run", func() {
+		got, err := s.GetManifestObjects(ctx, cr, getTestCatalog(), log.FromContext(ctx))
+		Expect(err).ToNot(HaveOccurred())
+
+		foundDaemonSet := false
+		for _, obj := range got {
+			if obj.GetKind() != "DaemonSet" {
+				continue
+			}
+			foundDaemonSet = true
+			ds := &appsv1.DaemonSet{}
+			Expect(runtime.DefaultUnstructuredConverter.FromUnstructured(obj.UnstructuredContent(), ds)).To(Succeed())
+
+			container := ds.Spec.Template.Spec.Containers[0]
+			Expect(container.VolumeMounts).To(ContainElement(And(
+				HaveField("Name", "host-run"),
+				HaveField("MountPath", "/host/run"),
+				HaveField("ReadOnly", true),
+			)))
+			dirType := corev1.HostPathDirectory
+			Expect(ds.Spec.Template.Spec.Volumes).To(ContainElement(And(
+				HaveField("Name", "host-run"),
+				HaveField("HostPath.Path", "/run"),
+				HaveField("HostPath.Type", &dirType),
+			)))
+			Expect(container.Command).To(ContainElement(
+				ContainSubstring("ln -sfn /host/run/lldpd.socket /run/lldpd.socket")))
+		}
+		Expect(foundDaemonSet).To(BeTrue())
+	})
 	It("should allow DTS to read the node it runs on", func() {
 		got, err := s.GetManifestObjects(ctx, cr, getTestCatalog(), log.FromContext(ctx))
 		Expect(err).ToNot(HaveOccurred())
