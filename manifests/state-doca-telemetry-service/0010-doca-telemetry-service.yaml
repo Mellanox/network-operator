@@ -86,6 +86,12 @@ spec:
           mountPath: /dev/fwctl
         - name: mst-devices
           mountPath: /dev/mst
+        # Lets DTS query lldpd on the host for static labels. lldpd is optional and recreates its
+        # socket on restart, so the socket is reached through the host /run directory rather than
+        # mounted directly; see the symlink created in the command below.
+        - name: host-run
+          mountPath: /host/run
+          readOnly: true
         env:
         - name: NODE_NAME
           valueFrom:
@@ -94,7 +100,8 @@ spec:
         # telemetry-init.sh only generates configuration into an empty /config, so the overwrite
         # is what keeps the ConfigMap authoritative now that /config persists on the host.
         # Clearing /config instead would discard the node's configuration on every restart.
-        command: [ "/bin/bash", "-c", "FORCE_CONFIG_OVERWRITE=1 DTS_CONFIG_DIR=host /usr/bin/telemetry-init.sh && /usr/bin/telemetry-run.sh" ]
+        # The lldpd symlink dangles harmlessly on nodes that do not run lldpd.
+        command: [ "/bin/bash", "-c", "mkdir -p /run && ln -sfn /host/run/lldpd.socket /run/lldpd.socket && FORCE_CONFIG_OVERWRITE=1 DTS_CONFIG_DIR=host /usr/bin/telemetry-init.sh && /usr/bin/telemetry-run.sh" ]
         # Required only for the sysfs collector only.
         securityContext:
           privileged: true
@@ -151,6 +158,10 @@ spec:
           hostPath:
             path: /dev/mst
             type: DirectoryOrCreate
+        - name: host-run
+          hostPath:
+            path: /run
+            type: Directory
 {{ if .DeployConfigMap }}
 ---
 apiVersion: v1
