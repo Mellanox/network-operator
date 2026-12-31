@@ -118,6 +118,44 @@ jobs:
 
             echo "Successfully created GitHub release: $VERSION"
 
+            # Trigger LaunchKit workflow after hack/release.yaml is merged and release is created
+            echo "Triggering LaunchKit sync-network-operator-releases workflow for $VERSION..."
+            DISPATCH_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run sync-network-operator-releases.yml \
+              --repo NVIDIA/k8s-launch-kit \
+              --ref main
+            echo "Successfully triggered LaunchKit workflow at $DISPATCH_TIME"
+
+            # Find the triggered LaunchKit run ID and record it in the GitHub release body
+            # as an invisible HTML comment so docs-ci-trigger.yaml watches the exact run.
+            LK_RUN_ID=""
+            for i in $(seq 1 30); do
+              LK_RUN_ID=$(gh run list \
+                --repo NVIDIA/k8s-launch-kit \
+                --workflow sync-network-operator-releases.yml \
+                --event workflow_dispatch \
+                --limit 10 \
+                --json databaseId,createdAt \
+                -q "[.[] | select(.createdAt >= \"$DISPATCH_TIME\")] | last | .databaseId // empty")
+              if [ -n "$LK_RUN_ID" ]; then
+                break
+              fi
+              echo "Waiting for LaunchKit workflow run to appear (attempt $i/30)..."
+              sleep 5
+            done
+
+            if [ -z "$LK_RUN_ID" ]; then
+              echo "Failed to find LaunchKit workflow run dispatched at $DISPATCH_TIME"
+              exit 1
+            fi
+
+            echo "Recording LaunchKit run ID $LK_RUN_ID on release $VERSION"
+            NOTES_FILE=$(mktemp)
+            gh release view "$VERSION" --json body -q .body > "$NOTES_FILE"
+            printf "\n<!-- launchkit-run-id: %s -->\n" "$LK_RUN_ID" >> "$NOTES_FILE"
+            gh release edit "$VERSION" --notes-file "$NOTES_FILE"
+            rm -f "$NOTES_FILE"
+
             # Find and close related GitHub issue
             echo "Searching for GitHub issue with version: $VERSION"
             ISSUE_NUMBER=$(gh issue list --search "$VERSION in:title" --state open --json number --jq '.[0].number' || echo "")

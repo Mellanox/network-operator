@@ -48,6 +48,36 @@ jobs:
 
         echo "Image found. Proceeding with workflow."
 
+    - name: Wait for LaunchKit workflow to finish
+      run: |
+        LK_REPO="NVIDIA/k8s-launch-kit"
+
+        echo "Looking up LaunchKit workflow run ID from release $GIT_TAG..."
+        MAX_RETRIES=30
+        SLEEP_SECONDS=10
+        COUNT=0
+        run_id=""
+
+        while [ -z "$run_id" ]; do
+          release_body=$(gh release view "$GIT_TAG" --repo "${{ github.repository }}" --json body -q '.body // empty' 2>/dev/null || true)
+          run_id=$(echo "$release_body" | sed -n 's/.*<!-- launchkit-run-id: \([0-9][0-9]*\) -->.*/\1/p' | head -n 1)
+          if [ -n "$run_id" ]; then
+            break
+          fi
+          COUNT=$((COUNT + 1))
+          echo "LaunchKit run ID not found in release $GIT_TAG yet. Attempt $COUNT/$MAX_RETRIES..."
+          if [ $COUNT -ge $MAX_RETRIES ]; then
+            echo "LaunchKit run ID was not found in release $GIT_TAG after $((MAX_RETRIES * SLEEP_SECONDS)) seconds. Exiting."
+            exit 1
+          fi
+          sleep $SLEEP_SECONDS
+        done
+
+        run_url=$(gh run view "$run_id" --repo "$LK_REPO" --json url -q '.url')
+        echo "Watching LaunchKit workflow run: $run_url"
+        gh run watch "$run_id" --repo "$LK_REPO" --exit-status
+        echo "LaunchKit workflow completed successfully."
+
     - name: Trigger downstream docs-ci workflow
       run: |
         gh workflow run docs-ci.yaml \
